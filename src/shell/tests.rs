@@ -624,6 +624,8 @@ cat
             .env("OPENAI_API_KEY", "fake")
             .env("CODEX_THREAD_ID", "parent")
             .env("DESKDIVE_SHELL_RUN_ID", "stale")
+            .env("DESKDIVE_SESSION", "x11")
+            .env("XDG_SESSION_TYPE", "tty")
             .env("OPENCODE_AUTH_CONTENT", "secret")
             .env("COPILOT_ALLOW_ALL", "parent")
             .args([
@@ -817,7 +819,7 @@ printf '%s\n' '{"type":"thread.started","thread_id":"thread-1"}' '{"type":"turn.
                 .iter()
                 .filter(|(key, _)| key.to_str().unwrap().starts_with("DESKDIVE_"))
                 .count(),
-            4
+            if cfg!(target_os = "linux") { 5 } else { 4 }
         );
         let bound = Turn::start(request, profile("codex", true), LIMIT);
         assert_eq!(wait_file(&root.join("prompt")).await, "one prompt");
@@ -842,6 +844,45 @@ printf '%s\n' '{"type":"thread.started","thread_id":"thread-1"}' '{"type":"turn.
                 .any(|(k, _)| k.to_str().unwrap().starts_with("DESKDIVE_"))
         );
         assert_eq!(fs::read_to_string(config).unwrap(), managed);
+    }
+
+    #[test]
+    fn deskdive_session_reaches_only_linux_agents_with_a_desktop_binding() {
+        let Some(root) =
+            isolated("deskdive_session_reaches_only_linux_agents_with_a_desktop_binding")
+        else {
+            return;
+        };
+        assert_eq!(std::env::var("DESKDIVE_SESSION").unwrap(), "x11");
+        let linux = cfg!(target_os = "linux");
+        for kind in ["codex", "opencode"] {
+            script(&root, kind, "");
+            for desktop in [true, false] {
+                let spec = Driver::New(profile(kind, desktop))
+                    .prepare(&invocation(&root, desktop))
+                    .unwrap();
+                let value = |name: &str| {
+                    let mut found = spec.env.iter().filter(|(key, _)| key == name);
+                    let value = found.next().map(|(_, value)| value.to_str().unwrap());
+                    assert!(found.next().is_none());
+                    value
+                };
+                assert_eq!(
+                    value("DESKDIVE_SESSION"),
+                    (linux && desktop).then_some("x11"),
+                    "{kind} {desktop}"
+                );
+                assert_eq!(value("XDG_SESSION_TYPE"), linux.then_some("tty"));
+                if !desktop {
+                    assert!(
+                        !spec
+                            .env
+                            .iter()
+                            .any(|(key, _)| key.to_str().unwrap().starts_with("DESKDIVE_"))
+                    );
+                }
+            }
+        }
     }
 
     #[tokio::test]
