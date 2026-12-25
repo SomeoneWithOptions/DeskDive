@@ -574,6 +574,39 @@ fn a_slow_full_or_missing_socket_is_refused_on_time() {
 }
 
 #[test]
+fn one_late_answer_stops_a_click_but_not_a_text() {
+    let real = Desk::real();
+    let layout = real.layout();
+    for (anchor, late, expected) in [
+        (Some(CENTER), 1, None),
+        (None, 5, Some(Matched)),
+        (None, TYPING_TRIES, None),
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("s");
+        let listener = UnixListener::bind(&path).unwrap();
+        let reply = real.reply();
+        std::thread::spawn(move || {
+            let mut unanswered = Vec::new();
+            while let Ok((mut stream, _)) = listener.accept() {
+                if unanswered.len() < late {
+                    unanswered.push(stream);
+                    continue;
+                }
+                let _ = stream.read(&mut [0; 256]);
+                let _ = stream.write_all(&reply);
+            }
+        });
+        let mut hyprland = Hyprland::new(path, &["omarchy-notifications".into()]);
+        hyprland.check_limit = Duration::from_millis(50);
+        hyprland.observed(&layout);
+        let target = pin(&real, anchor);
+        let result = hyprland.check(&target, &meta(&layout), binding());
+        assert_eq!(result, expected, "{anchor:?} {late}");
+    }
+}
+
+#[test]
 fn another_layout_or_a_missing_pin_never_reaches_the_compositor() {
     let real = Desk::real();
     let layout = real.layout();

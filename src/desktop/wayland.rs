@@ -20,6 +20,7 @@ use super::kwin::{self, LogicalOutput};
 use super::{driver::Action, *};
 
 mod hyprland;
+mod keymap;
 mod physical;
 mod remote;
 mod wlr;
@@ -1475,8 +1476,9 @@ pub fn unmonitored_bluetooth_devices() -> usize {
     physical::unmonitored_bluetooth(Path::new("/sys/class/input"))
 }
 
-/// Read-only. Whether the compositor offers virtual pointers, if it answered.
-pub fn has_virtual_pointer() -> Option<bool> {
+/// Read-only. Whether the compositor offers virtual pointers and virtual
+/// keyboards, if it answered.
+pub fn has_virtual_input() -> Option<(bool, bool)> {
     wlr::probe()
 }
 
@@ -1484,6 +1486,12 @@ pub fn has_virtual_pointer() -> Option<bool> {
 /// `None` outside Hyprland.
 pub fn has_window_checks() -> Option<bool> {
     hyprland::Hyprland::detect(&[]).map(|h| h.answers())
+}
+
+/// Read-only. Whether Hyprland releases the keys of a virtual keyboard whose
+/// program was killed. `None` if it did not say.
+pub fn releases_keys_on_close() -> Option<bool> {
+    hyprland::Hyprland::detect(&[])?.releases_keys_on_close()
 }
 
 impl WaylandDesktop {
@@ -1513,7 +1521,7 @@ impl WaylandDesktop {
             let mut driver =
                 CaptureDriver::grim(core.clone(), &settings.wayland_passthrough_layers)?;
             if settings.wayland_input && settings.wayland_monitor {
-                driver.open_pointer(monitor.subscribe());
+                driver.open_input(monitor.subscribe());
             }
             Some(driver)
         };
@@ -1754,7 +1762,7 @@ impl CaptureDriver {
                 session.input.clone().map(|remote| remote::InputDriver {
                     core: core.clone(),
                     remote,
-                    pointer: None,
+                    native: None,
                 })
             }
             _ => None,
@@ -1777,8 +1785,8 @@ impl CaptureDriver {
         })
     }
 
-    /// Without Hyprland or a virtual pointer the session stays capture-only.
-    fn open_pointer(&mut self, health: tokio::sync::watch::Receiver<MonitorHealth>) {
+    /// Without Hyprland or its virtual devices the session stays capture-only.
+    fn open_input(&mut self, health: tokio::sync::watch::Receiver<MonitorHealth>) {
         let Some(hyprland) = self.hyprland.clone() else {
             return;
         };
@@ -1789,11 +1797,11 @@ impl CaptureDriver {
         };
         match wlr::Session::open(hyprland, &layout, health) {
             Ok(session) => self.input = Some(session.driver(self.core.clone())),
-            Err(error) => tracing::warn!("Wayland pointer input is unavailable: {error}"),
+            Err(error) => tracing::warn!("Wayland input is unavailable: {error}"),
         }
     }
 
-    /// Checks and pointer moves both use the latest layout, or none.
+    /// Checks and moves both use the latest layout, or none.
     fn observed(&self, monitors: Option<&[WaylandMonitor]>) {
         if let Some(hyprland) = &self.hyprland {
             hyprland.observed(monitors.unwrap_or_default());

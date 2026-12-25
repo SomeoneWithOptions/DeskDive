@@ -13,6 +13,10 @@ use std::path::Component;
 const OBSERVE_LIMIT: Duration = Duration::from_millis(500);
 /// A press has 8 ms in total. A late answer is no evidence.
 const CHECK_LIMIT: Duration = Duration::from_millis(5);
+/// Text is checked before every character, and a new keymap can keep Hyprland
+/// busy for a while. Ask again for up to 100 ms instead of cutting the text
+/// short. This is safe, because only an answer within `CHECK_LIMIT` counts.
+const TYPING_TRIES: usize = 20;
 /// With one 40 ms pointer event, a verified move stays below 100 ms.
 const CURSOR_LIMIT: Duration = Duration::from_millis(40);
 const MAX_REPLY: usize = 1 << 20;
@@ -81,6 +85,11 @@ impl Hyprland {
         self.snapshot(OBSERVE_LIMIT).is_some()
     }
 
+    pub fn releases_keys_on_close(&self) -> Option<bool> {
+        let request = "j/getoption input:virtualkeyboard:release_pressed_on_close";
+        self.query::<Setting>(request)?.enabled()
+    }
+
     /// Whether this socket and an xdg-output layout describe the same outputs.
     pub fn has_monitors(&self, layout: &[WaylandMonitor]) -> bool {
         self.query::<Vec<Monitor>>("j/monitors")
@@ -135,7 +144,24 @@ impl Hyprland {
         if !layout.iter().map(|m| &m.info).eq(&meta.monitors) {
             return Some(Changed);
         }
-        let snapshot = self.snapshot(self.check_limit)?;
+        let mut late = 0;
+        let snapshot = loop {
+            match self.request(SNAPSHOT, self.check_limit) {
+                Ok(reply) => break Snapshot::parse(&reply)?,
+                Err(e)
+                    if matches!(
+                        e.kind(),
+                        io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock
+                    ) =>
+                {
+                    late += 1;
+                    if target.anchor.is_some() || late == TYPING_TRIES {
+                        return None;
+                    }
+                }
+                Err(_) => return None,
+            }
+        };
         // Hyprland keeps reporting the last window while the screen is locked.
         if snapshot.locked.locked {
             return None;
@@ -587,6 +613,12 @@ struct Setting {
     int: Option<u32>,
 }
 
+impl Setting {
+    fn enabled(&self) -> Option<bool> {
+        self.switch.or(self.int.map(|n| n != 0))
+    }
+}
+
 struct Snapshot {
     locked: Locked,
     active: ActiveWindow,
@@ -613,7 +645,7 @@ impl Snapshot {
         let mut setting = || Setting::deserialize(&mut values).ok();
         let resize = setting()?;
         let (border, extra) = (setting()?.int?, setting()?.int?);
-        if resize.switch.or(resize.int.map(|n| n != 0))? {
+        if resize.enabled()? {
             snapshot.border_grab = f64::from(border) + f64::from(extra);
         }
         values.end().ok()?;

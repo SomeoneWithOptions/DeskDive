@@ -1,5 +1,5 @@
 //! Portal input uses the authorizing connection, Hyprland its own virtual
-//! pointer. Both share this queue. The capture mutex is never
+//! devices. Both share this queue. The capture mutex is never
 //! acquired by admission, input delivery, takeover or compensation.
 use super::*;
 use crate::control::{HeldInput, HeldInputState, HeldInputs, RefusalCode};
@@ -217,6 +217,8 @@ impl Remote {
                 }
             }
         }
+        // Refuse the whole text before the first character is typed.
+        text.chars().try_for_each(|ch| keysym(ch).map(drop))?;
         for ch in text.chars() {
             edge.preflight().await?;
             let input = keysym(ch)?;
@@ -388,8 +390,21 @@ fn key(name: &str) -> Result<RemoteHeld, DesktopError> {
 pub(super) struct InputDriver {
     pub core: Arc<DesktopCore>,
     pub remote: Remote,
-    /// Pointer-only input on Hyprland, with a live cursor and window checks.
-    pub pointer: Option<Arc<wlr::Session>>,
+    /// Virtual devices on Hyprland, with a live cursor and window checks.
+    pub native: Option<Arc<wlr::Session>>,
+}
+
+impl InputDriver {
+    /// Every character, before the first one is typed.
+    pub fn check_text(&self, text: &str) -> Outcome {
+        text.chars().try_for_each(|ch| {
+            keysym(ch)?;
+            if self.native.is_some() && !keymap::typable(ch) {
+                return Err(wlr::untypable());
+            }
+            Ok(())
+        })
+    }
 }
 
 impl Driver for InputDriver {
@@ -416,7 +431,7 @@ impl Driver for InputDriver {
     }
     fn pointer(&self) -> Result<Option<(i32, i32, bool, bool)>, DesktopError> {
         // Absolute motion is a request, not a live pointer sample.
-        let Some(session) = &self.pointer else {
+        let Some(session) = &self.native else {
             return Ok(None);
         };
         let Geometry::Layout(monitors) = self.remote.geometry()? else {
@@ -438,7 +453,7 @@ impl Driver for InputDriver {
                 return self.remote.send(Notify::Motion(logical.x, logical.y));
             }
         };
-        let session = self.pointer.as_ref().ok_or_else(unavailable)?;
+        let session = self.native.as_ref().ok_or_else(unavailable)?;
         let at = hyprland::logical_point(&monitors, (x, y))
             .ok_or_else(|| DesktopError::InvalidInput("Target outside active displays".into()))?;
         let all = logical_union(&monitors)?;
@@ -457,7 +472,7 @@ impl Driver for InputDriver {
         }
     }
     fn preflight_target<'a>(&'a self, target: &'a TargetBinding) -> BoxFuture<'a, CheckResult> {
-        let hyprland = self.pointer.as_ref().map(|s| s.hyprland.clone());
+        let hyprland = self.native.as_ref().map(|s| s.hyprland.clone());
         check_target(self, hyprland, Some(&self.remote), target)
     }
     fn button(&self, button: MouseButton, pressed: bool) -> Outcome {
@@ -472,9 +487,6 @@ impl Driver for InputDriver {
         self.remote.holds(RemoteHeld::Button(button))
     }
     fn key(&self, name: &str, pressed: bool) -> Outcome {
-        if self.pointer.is_some() {
-            return Err(wlr::keyboard_unavailable());
-        }
         let held = key(name)?;
         self.remote.send(if pressed {
             Notify::Down(held)
@@ -489,10 +501,8 @@ impl Driver for InputDriver {
         self.remote.send(Notify::Wheel(-delta.signum()))
     }
     async fn type_text(&self, text: &str, edge: &Action<'_, Self>) -> Outcome {
-        if self.pointer.is_some() {
-            return Err(wlr::keyboard_unavailable());
-        }
         edge.text_window()?;
+        self.check_text(text)?;
         self.remote.type_text(text, edge).await
     }
     fn input_events(&self) -> BoxStream<'static, Result<InputEvent, DesktopError>> {

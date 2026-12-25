@@ -8,15 +8,27 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 type Call = (u16, Vec<u32>);
 
-/// Just enough compositor for one virtual pointer. Every request to it is
+/// What a virtual keyboard was asked to do. The first number counts the
+/// keyboards in the order they were created.
+#[derive(Clone, Debug, PartialEq)]
+enum Typed {
+    Keymap(usize),
+    Key(usize, u32, u32),
+    Modifiers(usize, u32),
+    Destroy(usize),
+}
+use Typed::{Destroy, Key, Keymap, Modifiers};
+
+/// Just enough compositor for virtual input. Every request to the pointer is
 /// logged as `(opcode, arguments)`.
 #[derive(Clone)]
 struct Compositor {
     log: Arc<Mutex<Vec<Call>>>,
+    typed: Arc<Mutex<Vec<Typed>>>,
     /// Keep requests unanswered, like a compositor that is stuck in a frame.
     stalled: Arc<AtomicBool>,
     closed: Arc<AtomicBool>,
-    protocol: bool,
+    globals: Vec<(&'static str, u32)>,
 }
 
 const ABSOLUTE: u16 = 1;
@@ -31,9 +43,14 @@ impl Compositor {
     fn new() -> Self {
         Self {
             log: Arc::default(),
+            typed: Arc::default(),
             stalled: Arc::default(),
             closed: Arc::default(),
-            protocol: true,
+            globals: vec![
+                ("zwlr_virtual_pointer_manager_v1", 2),
+                ("zwp_virtual_keyboard_manager_v1", 1),
+                ("wl_seat", 9),
+            ],
         }
     }
 
@@ -56,6 +73,7 @@ impl Compositor {
         let mut objects = HashMap::from([(1, "display")]);
         let mut input = Vec::new();
         let mut waiting: Vec<u32> = Vec::new();
+        let mut keyboards = Vec::new();
         loop {
             if !self.stalled.load(Ordering::SeqCst) {
                 for callback in waiting.drain(..) {
@@ -86,26 +104,49 @@ impl Compositor {
                     ("display", 0) => waiting.push(args[0]),
                     ("display", 1) => {
                         objects.insert(args[0], "registry");
-                        if self.protocol {
-                            let name = b"zwlr_virtual_pointer_manager_v1\0";
-                            let size = 8 + 4 + 4 + name.len() as u32 + 4;
-                            let mut event = words(&[args[0], size << 16, 7, name.len() as u32]);
-                            event.extend(name);
-                            event.extend(2u32.to_ne_bytes());
+                        for (name, (interface, version)) in self.globals.iter().enumerate() {
+                            let mut text = [interface.as_bytes(), &[0]].concat();
+                            let length = text.len() as u32;
+                            text.resize(text.len().next_multiple_of(4), 0);
+                            let size = 8 + 4 + 4 + text.len() as u32 + 4;
+                            let mut event = words(&[args[0], size << 16, name as u32, length]);
+                            event.extend(text);
+                            event.extend(version.to_ne_bytes());
                             stream.write_all(&event).unwrap();
                         }
                     }
                     ("registry", 0) => {
-                        objects.insert(*args.last().unwrap(), "manager");
+                        let interface = self.globals[args[0] as usize].0;
+                        objects.insert(*args.last().unwrap(), interface);
                     }
-                    ("manager", 0) => {
+                    ("zwlr_virtual_pointer_manager_v1", 0) => {
                         objects.insert(args[1], "pointer");
+                    }
+                    ("zwp_virtual_keyboard_manager_v1", 0) => {
+                        objects.insert(args[1], "keyboard");
+                        // An id can be used again after its object is gone.
+                        keyboards.push(args[1]);
+                    }
+                    ("keyboard", _) => {
+                        let index = keyboards.iter().rposition(|id| *id == object).unwrap();
+                        self.typed.lock().unwrap().push(match (opcode, &args[..]) {
+                            // The descriptor travels outside the message.
+                            (0, [1, _size]) => Keymap(index),
+                            (1, [_time, code, state]) => Key(index, *code, *state),
+                            (2, [depressed, 0, 0, 0]) => Modifiers(index, *depressed),
+                            (3, []) => Destroy(index),
+                            other => panic!("unexpected keyboard request {other:?}"),
+                        });
                     }
                     ("pointer", _) => self.log.lock().unwrap().push((opcode, args)),
                     other => panic!("unexpected request {other:?}"),
                 }
             }
         }
+    }
+
+    fn typed(&self) -> Vec<Typed> {
+        std::mem::take(&mut *self.typed.lock().unwrap())
     }
 
     /// Requests without their timestamps, frames included.
@@ -185,13 +226,6 @@ async fn every_event_is_one_acknowledged_frame() {
         expected.push(frame());
         assert_eq!(compositor.take(), expected, "{event:?}");
     }
-    for key in [RemoteHeld::Keycode(28), RemoteHeld::Keysym(0x61)] {
-        assert!(matches!(
-            sender.notify(Notify::Down(key)).await,
-            Some(Err(DesktopError::Unavailable(_)))
-        ));
-        assert!(sender.notify(Notify::Up(key)).await.unwrap().is_ok());
-    }
     assert_eq!(compositor.take(), []);
     drop(sender);
     wait_for("the device is destroyed", || {
@@ -225,11 +259,15 @@ async fn a_late_answer_never_acknowledges_the_next_event() {
 #[test]
 fn a_missing_protocol_or_a_silent_compositor_is_refused() {
     let mut compositor = Compositor::new();
-    compositor.protocol = false;
-    let connection = compositor.connect();
-    let error = Sender::start(move || Ok(connection)).err().unwrap();
-    assert!(matches!(error, DesktopError::Unavailable(e) if e.contains("missing")));
-    compositor.protocol = true;
+    let globals = compositor.globals.clone();
+    for missing in 0..globals.len() {
+        compositor.globals = globals.clone();
+        let (name, _) = compositor.globals.remove(missing);
+        let connection = compositor.connect();
+        let error = Sender::start(move || Ok(connection)).err().unwrap();
+        assert!(matches!(error, DesktopError::Unavailable(e) if e == format!("{name} is missing")));
+    }
+    compositor.globals = globals;
     compositor.stalled.store(true, Ordering::SeqCst);
     let connection = compositor.connect();
     let error = Sender::start(move || Ok(connection)).err().unwrap();
@@ -323,17 +361,187 @@ fn a_move_is_verified_before_anything_is_pressed() {
     assert_eq!(rig.driver.pointer().unwrap(), None);
 }
 
-#[test]
-fn typing_is_refused_without_leaving_a_held_key() {
-    let rig = rig(&laptop());
-    for name in ["a", "enter"] {
-        assert!(matches!(
-            rig.driver.key(name, true),
-            Err(DesktopError::Unavailable(_))
-        ));
-        assert!(!rig.driver.key_needs_release(name));
+fn chord(driver: &remote::InputDriver, keys: &[&str]) {
+    for key in keys {
+        driver.key(key, true).unwrap();
     }
+    for key in keys.iter().rev() {
+        driver.key(key, false).unwrap();
+    }
+}
+
+#[test]
+fn shortcuts_send_the_full_modifier_mask_and_end_with_none() {
+    let rig = rig(&laptop());
+    assert_eq!(rig.compositor.typed(), [Keymap(0)]);
+    chord(&rig.driver, &["Ctrl", "Shift", "Tab"]);
+    assert_eq!(
+        rig.compositor.typed(),
+        [
+            Modifiers(0, 0),
+            Key(0, 29, 1),
+            Modifiers(0, 4),
+            Modifiers(0, 4),
+            Key(0, 42, 1),
+            Modifiers(0, 5),
+            Modifiers(0, 5),
+            Key(0, 15, 1),
+            Key(0, 15, 0),
+            Key(0, 42, 0),
+            Modifiers(0, 4),
+            Key(0, 29, 0),
+            Modifiers(0, 0),
+        ]
+    );
+    for (name, code, mask) in [("alt", 56, 8), ("super", 125, 64)] {
+        chord(&rig.driver, &[name, "1"]);
+        assert_eq!(
+            rig.compositor.typed(),
+            [
+                Modifiers(0, 0),
+                Key(0, code, 1),
+                Modifiers(0, mask),
+                Modifiers(0, mask),
+                Key(0, 2, 1),
+                Key(0, 2, 0),
+                Key(0, code, 0),
+                Modifiers(0, 0),
+            ]
+        );
+    }
+    // Shift belongs to the character and leaves with it. Ctrl stays.
+    chord(&rig.driver, &["ctrl", "?"]);
+    assert_eq!(
+        rig.compositor.typed(),
+        [
+            Modifiers(0, 0),
+            Key(0, 29, 1),
+            Modifiers(0, 4),
+            Modifiers(0, 5),
+            Key(0, 53, 1),
+            Key(0, 53, 0),
+            Modifiers(0, 4),
+            Key(0, 29, 0),
+            Modifiers(0, 0),
+        ]
+    );
     assert!(rig.driver.remote.held_inputs().clear());
+}
+
+#[test]
+fn a_new_character_gets_a_new_keyboard_and_a_known_one_does_not() {
+    let rig = rig(&laptop());
+    rig.compositor.typed();
+    let tap = |ch: &str| {
+        chord(&rig.driver, &[ch]);
+        rig.compositor.typed()
+    };
+    assert_eq!(
+        tap("\u{e9}"),
+        [Keymap(1), Modifiers(1, 0), Key(1, 2, 1), Key(1, 2, 0)]
+    );
+    assert_eq!(tap("a"), [Modifiers(0, 0), Key(0, 30, 1), Key(0, 30, 0)]);
+    assert_eq!(tap("\u{e9}"), [Modifiers(1, 0), Key(1, 2, 1), Key(1, 2, 0)]);
+    // The old keyboard goes only after the new one is ready.
+    assert_eq!(
+        tap("\u{754c}"),
+        [
+            Keymap(2),
+            Destroy(1),
+            Modifiers(2, 0),
+            Key(2, 3, 1),
+            Key(2, 3, 0)
+        ]
+    );
+    assert_eq!(tap("\u{e9}"), [Modifiers(2, 0), Key(2, 2, 1), Key(2, 2, 0)]);
+}
+
+#[test]
+fn text_characters_and_held_keys_never_mix() {
+    let rig = rig(&laptop());
+    rig.compositor.typed();
+    for (held, refused) in [("ctrl", "\u{e9}"), ("\u{e9}", "a"), ("1", "!")] {
+        rig.driver.key(held, true).unwrap();
+        rig.compositor.typed();
+        let error = rig.driver.key(refused, true).unwrap_err();
+        assert!(matches!(&error, DesktopError::InvalidInput(_)));
+        assert!(!rig.driver.key_needs_release(refused));
+        assert_eq!(rig.compositor.typed(), []);
+        rig.driver.key(held, false).unwrap();
+        assert!(rig.driver.remote.held_inputs().clear());
+    }
+}
+
+#[test]
+fn text_with_an_emoji_is_refused_before_the_first_character() {
+    let rig = rig(&laptop());
+    rig.compositor.typed();
+    rig.driver.check_text("ab \u{e9}\u{754c}\u{2705}").unwrap();
+    for result in [
+        rig.driver.check_text("ab \u{1f980}"),
+        rig.driver.key("\u{1f980}", true),
+    ] {
+        assert!(matches!(result, Err(DesktopError::InvalidInput(_))));
+    }
+    assert!(rig.driver.check_text("ab\n").is_err());
+    assert!(rig.driver.remote.held_inputs().clear());
+    assert_eq!(rig.compositor.typed(), []);
+}
+
+#[tokio::test]
+async fn a_late_key_release_is_retried_without_its_modifier() {
+    let compositor = Compositor::new();
+    let sender = compositor.sender();
+    let (ctrl, a) = (RemoteHeld::Keycode(29), RemoteHeld::Keysym(0x61));
+    sender.notify(Notify::Down(ctrl)).await.unwrap().unwrap();
+    compositor.typed();
+    compositor.stalled.store(true, Ordering::SeqCst);
+    assert!(sender.notify(Notify::Up(ctrl)).await.unwrap().is_err());
+    compositor.stalled.store(false, Ordering::SeqCst);
+    sender.notify(Notify::Down(a)).await.unwrap().unwrap();
+    sender.notify(Notify::Up(a)).await.unwrap().unwrap();
+    sender.notify(Notify::Up(ctrl)).await.unwrap().unwrap();
+    // Nothing is left to release.
+    sender.notify(Notify::Up(ctrl)).await.unwrap().unwrap();
+    assert_eq!(
+        compositor.typed(),
+        [
+            Key(0, 29, 0),
+            Modifiers(0, 0),
+            Modifiers(0, 0),
+            Key(0, 30, 1),
+            Key(0, 30, 0),
+            Key(0, 29, 0),
+        ]
+    );
+}
+
+#[test]
+fn losing_the_monitor_releases_a_held_shortcut() {
+    let rig = rig(&laptop());
+    rig.driver.key("ctrl", true).unwrap();
+    rig.driver.key("a", true).unwrap();
+    rig.compositor.typed();
+    rig.health.send_replace(MonitorHealth::Lost);
+    wait_for("release", || rig.driver.remote.held_inputs().clear());
+    assert_eq!(
+        rig.compositor.typed(),
+        [Key(0, 30, 0), Key(0, 29, 0), Modifiers(0, 0)]
+    );
+    assert!(rig.driver.key("a", true).is_err());
+    assert_eq!(rig.compositor.typed(), []);
+}
+
+#[test]
+fn a_keymap_is_sent_whole_and_cannot_be_changed() {
+    let (mut file, size) = sealed("keymap").unwrap();
+    assert_eq!(size, 7);
+    let mut text = Vec::new();
+    std::io::Seek::rewind(&mut file).unwrap();
+    file.read_to_end(&mut text).unwrap();
+    assert_eq!(text, b"keymap\0");
+    assert!(file.write_all(b"x").is_err());
+    assert!(file.set_len(0).is_err());
 }
 
 #[test]
@@ -374,8 +582,8 @@ fn dropping_the_desktop_releases_before_it_disconnects() {
     rig.driver.button(MouseButton::Right, true).unwrap();
     rig.compositor.take();
     let (compositor, remote) = (rig.compositor.clone(), rig.driver.remote.clone());
-    // Another epoch still uses the pointer.
-    let kept = rig.driver.clone();
+    // Another epoch still uses the pointer. Losing the monitor would release too.
+    let (kept, _health) = (rig.driver.clone(), rig.health.clone());
     drop(rig);
     assert!(!remote.held_inputs().clear());
     assert_eq!(compositor.take(), []);
@@ -691,6 +899,93 @@ async fn live_pointer_reaches_a_native_window() {
         )
         .await
         .unwrap();
+        assert!(desktop.held_inputs().unwrap().clear());
+    }
+}
+
+/// Types into the focused window. Run it in a nested Hyprland.
+/// `DESKDIVE_LIVE_STEPS` is a JSON list of `{"text": ".."}`, `{"key": [..]}`,
+/// `{"hold": [..]}`, `{"sleep_ms": 5}` and `{"cancel_ms": 5, "text": ".."}`.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore]
+async fn live_typing_reaches_a_native_window() {
+    let desktop = WaylandDesktop::with_settings(&crate::config::ControlSettings {
+        wayland_input: true,
+        wayland_monitor: true,
+        wayland_passthrough_layers: vec!["omarchy-notifications".into()],
+        ..Default::default()
+    })
+    .unwrap();
+    desktop.monitor.send_replace(MonitorHealth::Live);
+    assert!(desktop.capabilities().input_injection);
+    let steps = std::env::var("DESKDIVE_LIVE_STEPS").unwrap();
+    let steps: Vec<serde_json::Value> = serde_json::from_str(&steps).unwrap();
+    for step in steps {
+        let keys = |name: &str| -> Option<Vec<String>> {
+            serde_json::from_value(step.get(name)?.clone()).unwrap()
+        };
+        if let Some(hold) = keys("hold") {
+            let input = desktop.input_driver().unwrap();
+            for key in &hold {
+                input.key(key, true).unwrap();
+            }
+            println!("holding");
+            std::thread::sleep(Duration::from_secs(30));
+            return;
+        }
+        if let Some(pause) = step["sleep_ms"].as_u64() {
+            tokio::time::sleep(Duration::from_millis(pause)).await;
+            continue;
+        }
+        let primitive = match keys("key") {
+            Some(chord) => Primitive::Key { chord },
+            None => Primitive::Text(step["text"].as_str().unwrap().into()),
+        };
+        let frame = desktop.observe(Default::default()).await.unwrap();
+        let binding = desktop.binding().reference;
+        let target = TargetBinding {
+            observation: ObservationRef {
+                surface_id: binding.surface_id,
+                observation_id: frame.observation_id.try_into().unwrap(),
+            },
+            evidence: SurfaceEvidence {
+                binding,
+                topology_revision: 1,
+                layout_revision: 1,
+                source_revision: 0,
+                foreground: desktop.window_identity(&frame),
+                geometry: desktop.window_geometry(frame.observation_id),
+                hit: None,
+            },
+            anchor: None,
+        };
+        let token = CancellationToken::new();
+        let cancel = step["cancel_ms"].as_u64();
+        if let Some(after) = cancel {
+            let token = token.clone();
+            tokio::spawn(async move {
+                tokio::time::sleep(Duration::from_millis(after)).await;
+                token.cancel();
+            });
+        }
+        let start = Instant::now();
+        let result = <dyn DesktopBackend>::with_target(
+            target,
+            tokio::time::Instant::now() + Duration::from_secs(30),
+            Arc::new(AtomicBool::new(false)),
+            desktop.apply_paced(
+                frame.observation_id,
+                primitive,
+                crate::control::ActionPacing::Fast,
+                token,
+            ),
+        )
+        .await;
+        println!("step: {:?} after {:?}", result, start.elapsed());
+        assert_eq!(result.is_err(), cancel.is_some());
+        if cancel.is_some() {
+            desktop.release_all_inputs().await.unwrap();
+        }
         assert!(desktop.held_inputs().unwrap().clear());
     }
 }

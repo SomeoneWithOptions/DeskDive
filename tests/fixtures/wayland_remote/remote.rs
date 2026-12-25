@@ -128,7 +128,7 @@ fn cached_geometry_and_live_health_are_independent_of_the_capture_lock() {
     let input = InputDriver {
         core: desktop.core.clone(),
         remote: remote.clone(),
-        pointer: None,
+        native: None,
     };
     let mut driver = CaptureDriver::new(
         desktop.core.clone(),
@@ -340,6 +340,45 @@ async fn preflight_each_scalar_and_report_only_a_dispatched_prefix() {
         surface.remote.stop();
         task.await.unwrap();
     }
+}
+
+#[tokio::test]
+async fn text_with_a_control_character_is_refused_whole() {
+    let (_health, rx) = watch::channel(MonitorHealth::Live);
+    let (remote, worker) = Remote::new(rx, proof());
+    remote.set_monitor(Some(monitor()));
+    let (calls, mut received) = queue::unbounded_channel();
+    let task = tokio::spawn(worker.run(move |event| {
+        calls.send(event).unwrap();
+        std::future::ready(Ok(()))
+    }));
+    let surface = Surface {
+        desktop: FakeDesktop::new(),
+        remote,
+        checks: Arc::default(),
+        drift_at: 0,
+    };
+    let frame = surface
+        .desktop
+        .observe(CaptureRequest::default())
+        .await
+        .unwrap();
+    for text in ["ab\n", "ab\tc", "ab\u{7f}"] {
+        let result = surface
+            .apply(
+                frame.observation_id,
+                Primitive::Text(text.into()),
+                CancellationToken::new(),
+            )
+            .await;
+        assert!(matches!(
+            result,
+            Err(DesktopError::Preflight(RefusalCode::PreflightUnavailable))
+        ));
+    }
+    assert!(received.try_recv().is_err());
+    surface.remote.stop();
+    task.await.unwrap();
 }
 
 #[tokio::test(start_paused = true)]

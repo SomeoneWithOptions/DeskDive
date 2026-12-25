@@ -524,51 +524,76 @@ fn wayland_bluetooth(report: &mut Report, enabled: bool, devices: usize) {
     }
 }
 
-/// What the compositor offers for native mouse input.
+/// What the compositor offers for native input.
 #[cfg(target_os = "linux")]
 #[derive(Clone, Copy, Default)]
-struct WaylandPointer {
-    protocol: Option<bool>,
+struct WaylandInput {
+    /// Virtual pointer and virtual keyboard. `None` without an answer.
+    protocols: Option<(bool, bool)>,
     /// `None` outside Hyprland.
     window_checks: Option<bool>,
+    /// Whether keys of a killed DeskDive are released.
+    #[cfg(feature = "wayland")]
+    releases_keys: Option<bool>,
 }
 
 #[cfg(target_os = "linux")]
-fn wayland_pointer(
+fn wayland_input(
     report: &mut Report,
     control: &deskdive::config::ControlSettings,
-    pointer: WaylandPointer,
+    input: WaylandInput,
 ) {
+    let opted_in = control.wayland_input && control.wayland_monitor;
     #[cfg(feature = "wayland")]
     {
-        report.check(
-            "Wayland virtual pointer",
-            pointer.protocol == Some(true),
-            match pointer.protocol {
-                Some(true) => "zwlr_virtual_pointer_manager_v1 available",
-                Some(false) => "no zwlr_virtual_pointer_manager_v1 on this compositor",
-                None => "could not verify zwlr_virtual_pointer_manager_v1",
-            },
-            "native mouse input needs Hyprland",
-        );
+        for (name, protocol, offered) in [
+            (
+                "Wayland virtual pointer",
+                "zwlr_virtual_pointer_manager_v1",
+                input.protocols.map(|p| p.0),
+            ),
+            (
+                "Wayland virtual keyboard",
+                "zwp_virtual_keyboard_manager_v1",
+                input.protocols.map(|p| p.1),
+            ),
+        ] {
+            report.check(
+                name,
+                offered == Some(true),
+                match offered {
+                    Some(true) => format!("{protocol} available"),
+                    Some(false) => format!("no {protocol} on this compositor"),
+                    None => format!("could not verify {protocol}"),
+                },
+                "native input needs Hyprland",
+            );
+        }
         report.check(
             "Wayland window checks",
-            pointer.window_checks == Some(true),
-            match pointer.window_checks {
+            input.window_checks == Some(true),
+            match input.window_checks {
                 Some(true) => "Hyprland reports windows, layers and monitors",
                 Some(false) => "Hyprland gave no complete answer on its request socket",
                 None => "available on Hyprland only",
             },
             "check that HYPRLAND_INSTANCE_SIGNATURE belongs to this session",
         );
+        if opted_in && input.releases_keys == Some(false) {
+            report.check(
+                "Wayland key release",
+                true,
+                "Warning: if DeskDive is killed while it types, Hyprland keeps repeating the key until you press another one. To prevent this, turn on input:virtualkeyboard:release_pressed_on_close in your Hyprland config",
+                "",
+            );
+        }
     }
-    let offered = pointer.protocol == Some(true) && pointer.window_checks == Some(true);
-    let opted_in = control.wayland_input && control.wayland_monitor;
+    let offered = input.protocols == Some((true, true)) && input.window_checks == Some(true);
     let (detail, fix) = match (offered, opted_in) {
-        (true, true) => ("mouse only on native Wayland (raw capability)", ""),
+        (true, true) => ("mouse and keyboard on native Wayland (raw capability)", ""),
         (true, false) => (
-            "mouse input on native Wayland is off",
-            "Set [control] wayland_input = true and wayland_monitor = true for mouse input on Hyprland",
+            "native Wayland input is off",
+            "Set [control] wayland_input = true and wayland_monitor = true for mouse and keyboard input on Hyprland",
         ),
         (false, _) => (
             "raw injection unavailable on native Wayland",
@@ -585,7 +610,7 @@ fn wayland_pointer(
         report,
         false,
         if offered && opted_in {
-            "typing is unavailable on native Wayland. Mouse actions need a live input monitor, which doctor does not start"
+            "native Wayland actions need a live input monitor, which doctor does not start"
         } else {
             "native Wayland actions unavailable. Readable evdev devices do not prove live takeover"
         },
@@ -597,13 +622,14 @@ fn wayland_pointer(
 fn wayland_input_checks(report: &mut Report, control: &deskdive::config::ControlSettings) {
     let enabled = control.wayland_monitor;
     #[cfg(feature = "wayland")]
-    let pointer = WaylandPointer {
-        protocol: deskdive::desktop::wayland::has_virtual_pointer(),
+    let input = WaylandInput {
+        protocols: deskdive::desktop::wayland::has_virtual_input(),
         window_checks: deskdive::desktop::wayland::has_window_checks(),
+        releases_keys: deskdive::desktop::wayland::releases_keys_on_close(),
     };
     #[cfg(not(feature = "wayland"))]
-    let pointer = WaylandPointer::default();
-    wayland_pointer(report, control, pointer);
+    let input = WaylandInput::default();
+    wayland_input(report, control, input);
     #[cfg(feature = "wayland")]
     wayland_input_monitor(
         report,
@@ -1664,44 +1690,78 @@ mod tests {
 
     #[cfg(all(target_os = "linux", feature = "wayland"))]
     #[test]
-    fn wayland_pointer_reports_protocol_windows_and_opt_in_separately() {
-        use super::{Report, WaylandPointer, wayland_pointer};
+    fn wayland_input_reports_protocols_windows_and_opt_in_separately() {
+        use super::{Report, WaylandInput, wayland_input};
         use deskdive::config::ControlSettings;
 
-        for (protocol, window_checks, input, monitor, injection) in [
-            (Some(true), Some(true), true, true, true),
-            (Some(true), Some(true), true, false, false),
-            (Some(true), Some(true), false, true, false),
-            (Some(true), None, true, true, false),
-            (Some(true), Some(false), true, true, false),
-            (Some(false), Some(true), true, true, false),
+        let both = Some((true, true));
+        for (protocols, window_checks, opted_in, monitor, injection) in [
+            (both, Some(true), true, true, true),
+            (both, Some(true), true, false, false),
+            (both, Some(true), false, true, false),
+            (both, None, true, true, false),
+            (both, Some(false), true, true, false),
+            (Some((false, true)), Some(true), true, true, false),
+            (Some((true, false)), Some(true), true, true, false),
             (None, None, true, true, false),
         ] {
             let mut report = Report::default();
             let control = ControlSettings {
-                wayland_input: input,
+                wayland_input: opted_in,
                 wayland_monitor: monitor,
                 ..Default::default()
             };
-            let pointer = WaylandPointer {
-                protocol,
+            let input = WaylandInput {
+                protocols,
                 window_checks,
+                releases_keys: Some(true),
             };
-            wayland_pointer(&mut report, &control, pointer);
+            wayland_input(&mut report, &control, input);
             let checks = serde_json::to_value(&report.0).unwrap();
             for (i, name, ok) in [
-                (0, "Wayland virtual pointer", protocol == Some(true)),
-                (1, "Wayland window checks", window_checks == Some(true)),
-                (2, "Input injection", injection),
+                (0, "Wayland virtual pointer", protocols.is_some_and(|p| p.0)),
+                (
+                    1,
+                    "Wayland virtual keyboard",
+                    protocols.is_some_and(|p| p.1),
+                ),
+                (2, "Wayland window checks", window_checks == Some(true)),
+                (3, "Input injection", injection),
                 // Doctor never starts the monitor, so it cannot claim this.
-                (3, "Supervised actions", false),
+                (4, "Supervised actions", false),
             ] {
                 assert_eq!(checks[i]["name"], name);
                 assert_eq!(checks[i]["ok"], ok, "{name}: {checks}");
             }
-            let off = checks[2]["detail"].as_str().unwrap().contains("is off");
-            let offered = protocol == Some(true) && window_checks == Some(true);
+            let off = checks[3]["detail"].as_str().unwrap().contains("is off");
+            let offered = protocols == both && window_checks == Some(true);
             assert_eq!(off, offered && !injection);
+        }
+    }
+
+    #[cfg(all(target_os = "linux", feature = "wayland"))]
+    #[test]
+    fn stuck_keys_are_mentioned_only_with_input_on_and_the_setting_off() {
+        use super::{Report, WaylandInput, wayland_input};
+        for (on, releases_keys, reported) in [
+            (true, Some(false), true),
+            (true, Some(true), false),
+            (true, None, false),
+            (false, Some(false), false),
+        ] {
+            let mut report = Report::default();
+            let control = deskdive::config::ControlSettings {
+                wayland_input: on,
+                wayland_monitor: on,
+                ..Default::default()
+            };
+            let input = WaylandInput {
+                releases_keys,
+                ..Default::default()
+            };
+            wayland_input(&mut report, &control, input);
+            let checks = serde_json::to_string(&report.0).unwrap();
+            assert_eq!(checks.contains("release_pressed_on_close"), reported);
         }
     }
 

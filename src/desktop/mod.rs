@@ -91,8 +91,7 @@ pub fn platform_desktop_with_settings(
                     None if control.backend == crate::session::Session::Wayland => {
                         tracing::warn!(
                             "Wayland support is in development: screen capture works. \
-                             Mouse control is opt-in and needs Hyprland. \
-                             Keyboard control is not available yet."
+                             Mouse and keyboard control are opt-in and need Hyprland."
                         );
                     }
                     None => {}
