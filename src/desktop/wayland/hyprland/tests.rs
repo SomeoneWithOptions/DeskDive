@@ -100,6 +100,24 @@ impl Desk {
     }
 }
 
+/// Name, logical position and size, native size, scale.
+pub type Output = (&'static str, (i32, i32), (u32, u32), (u32, u32), f64);
+
+pub fn layout(outputs: &[Output]) -> Vec<WaylandMonitor> {
+    let output = |&(name, (x, y), (width, height), native, scale): &Output| LogicalOutput {
+        name: name.into(),
+        logical: Rect {
+            x,
+            y,
+            width,
+            height,
+        },
+        native,
+        scale,
+    };
+    place_monitors(outputs.iter().map(output).collect()).unwrap()
+}
+
 type Case<'a> = (&'a str, &'a dyn Fn(&mut Desk));
 
 struct Server {
@@ -570,6 +588,31 @@ fn another_layout_or_a_missing_pin_never_reaches_the_compositor() {
     unpinned.evidence.foreground = None;
     let result = server.hyprland.check(&unpinned, &meta(&layout), binding());
     assert_eq!(result, None);
+}
+
+#[test]
+fn a_contradicted_layout_is_dropped_until_the_next_observation() {
+    let real = Desk::real();
+    let layout = real.layout();
+    let mut moved = real.clone();
+    moved.monitors[0]["scale"] = json!(2.0);
+    let server = serve(
+        vec![real.reply(), moved.reply(), real.reply()],
+        &["omarchy-notifications"],
+    );
+    let check = || {
+        let target = pin(&real, Some(CENTER));
+        server.hyprland.check(&target, &meta(&layout), binding())
+    };
+    server.hyprland.observed(&layout);
+    assert_eq!(check(), Some(Matched));
+    assert!(!server.hyprland.layout_lost());
+    assert_eq!(check(), Some(Changed));
+    assert!(server.hyprland.layout_lost());
+    // The old layout coming back is not enough.
+    assert_eq!(check(), Some(Changed));
+    server.hyprland.observed(&layout);
+    assert_eq!(check(), Some(Matched));
 }
 
 /// Read-only. Needs a live Hyprland session with a focused window.

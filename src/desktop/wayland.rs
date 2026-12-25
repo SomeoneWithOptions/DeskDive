@@ -22,6 +22,7 @@ use super::{driver::Action, *};
 mod hyprland;
 mod physical;
 mod remote;
+mod wlr;
 use physical::MonitorHealth;
 use portal::PortalPurpose;
 use tokio_util::task::TaskTracker;
@@ -1468,6 +1469,23 @@ pub fn probe_evdev_monitor() -> std::io::Result<usize> {
     physical::probe()
 }
 
+/// Connected Bluetooth mice and keyboards. The evdev monitor cannot verify
+/// their origin and skips them, so using one does not pause the agent.
+pub fn unmonitored_bluetooth_devices() -> usize {
+    physical::unmonitored_bluetooth(Path::new("/sys/class/input"))
+}
+
+/// Read-only. Whether the compositor offers virtual pointers, if it answered.
+pub fn has_virtual_pointer() -> Option<bool> {
+    wlr::probe()
+}
+
+/// Read-only. Whether Hyprland answers the query behind every window check.
+/// `None` outside Hyprland.
+pub fn has_window_checks() -> Option<bool> {
+    hyprland::Hyprland::detect(&[]).map(|h| h.answers())
+}
+
 impl WaylandDesktop {
     /// Only warn in diagnostics. A genuinely black screen is a valid frame.
     pub fn blank_capture_diagnostic(frame: &RgbaImage) -> Option<&'static str> {
@@ -1483,21 +1501,24 @@ impl WaylandDesktop {
     pub fn with_settings(settings: &crate::config::ControlSettings) -> Result<Self, DesktopError> {
         let tool = CaptureTool::detect();
         let core = Arc::new(DesktopCore::default());
+        let monitor = tokio::sync::watch::channel(if settings.wayland_monitor {
+            MonitorHealth::Starting
+        } else {
+            MonitorHealth::Disabled
+        })
+        .0;
         let driver = if matches!(tool, CaptureTool::KWin | CaptureTool::Portal) {
             None
         } else {
-            Some(CaptureDriver::grim(
-                core.clone(),
-                &settings.wayland_passthrough_layers,
-            )?)
+            let mut driver =
+                CaptureDriver::grim(core.clone(), &settings.wayland_passthrough_layers)?;
+            if settings.wayland_input && settings.wayland_monitor {
+                driver.open_pointer(monitor.subscribe());
+            }
+            Some(driver)
         };
         Ok(Self {
-            monitor: tokio::sync::watch::channel(if settings.wayland_monitor {
-                MonitorHealth::Starting
-            } else {
-                MonitorHealth::Disabled
-            })
-            .0,
+            monitor,
             // KWin's fallback remains observation-only.
             purpose: if settings.wayland_input && tool == CaptureTool::Portal {
                 PortalPurpose::RemoteDesktop
@@ -1733,6 +1754,7 @@ impl CaptureDriver {
                 session.input.clone().map(|remote| remote::InputDriver {
                     core: core.clone(),
                     remote,
+                    pointer: None,
                 })
             }
             _ => None,
@@ -1753,6 +1775,32 @@ impl CaptureDriver {
             hyprland,
             ..Self::new(core, session)
         })
+    }
+
+    /// Without Hyprland or a virtual pointer the session stays capture-only.
+    fn open_pointer(&mut self, health: tokio::sync::watch::Receiver<MonitorHealth>) {
+        let Some(hyprland) = self.hyprland.clone() else {
+            return;
+        };
+        let layout = match &*self.capture.lock().unwrap() {
+            CaptureSession::Hyprland(monitors) => monitors.clone(),
+            CaptureSession::Plasma(session) => session.monitors.clone(),
+            _ => return,
+        };
+        match wlr::Session::open(hyprland, &layout, health) {
+            Ok(session) => self.input = Some(session.driver(self.core.clone())),
+            Err(error) => tracing::warn!("Wayland pointer input is unavailable: {error}"),
+        }
+    }
+
+    /// Checks and pointer moves both use the latest layout, or none.
+    fn observed(&self, monitors: Option<&[WaylandMonitor]>) {
+        if let Some(hyprland) = &self.hyprland {
+            hyprland.observed(monitors.unwrap_or_default());
+        }
+        if let Some(input) = &self.input {
+            input.remote.set_layout(monitors);
+        }
     }
 
     fn open(
@@ -1863,6 +1911,37 @@ impl CaptureDriver {
     }
 }
 
+fn check_target<'a>(
+    driver: &impl Driver,
+    hyprland: Option<Arc<hyprland::Hyprland>>,
+    input: Option<&remote::Remote>,
+    target: &TargetBinding,
+) -> BoxFuture<'a, CheckResult> {
+    let id = target.observation.observation_id.get();
+    let history = driver.core().metadata();
+    let meta = history.into_iter().find(|m| m.observation_id == id);
+    let (Some(hyprland), Some(meta)) = (hyprland, meta) else {
+        return Box::pin(std::future::ready(CheckResult::Unavailable));
+    };
+    let (input, target, binding) = (input.cloned(), target.clone(), driver.binding());
+    Box::pin(async move {
+        tokio::task::spawn_blocking(move || {
+            let result = hyprland.check(&target, &meta, binding);
+            // The next observation restores it.
+            if hyprland.layout_lost()
+                && let Some(input) = input
+            {
+                input.set_layout(None);
+            }
+            result
+        })
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or(CheckResult::Unavailable)
+    })
+}
+
 impl Driver for CaptureDriver {
     fn core(&self) -> &DesktopCore {
         &self.core
@@ -1909,18 +1988,17 @@ impl Driver for CaptureDriver {
             }]),
             CaptureSession::Portal(session) => Ok(vec![session.monitor()?]),
             CaptureSession::Hyprland(monitors) => {
-                let hyprland = self.hyprland.as_ref();
-                *monitors = hyprland.and_then(|h| h.monitors()).ok_or_else(|| {
+                let live = self.hyprland.as_ref().and_then(|h| h.monitors());
+                self.observed(live.as_deref());
+                *monitors = live.ok_or_else(|| {
                     DesktopError::Unavailable("Hyprland output geometry unavailable".into())
                 })?;
-                hyprland.inspect(|h| h.observed(monitors));
                 Ok(monitors.iter().map(|m| m.info.clone()).collect())
             }
             CaptureSession::Plasma(session) => {
-                session.refresh()?;
-                if let Some(hyprland) = &self.hyprland {
-                    hyprland.observed(&session.monitors);
-                }
+                let live = session.refresh();
+                self.observed(live.is_ok().then_some(&session.monitors));
+                live?;
                 Ok(session.monitors.iter().map(|m| m.info.clone()).collect())
             }
         }
@@ -1974,23 +2052,8 @@ impl Driver for CaptureDriver {
         self.hyprland.as_ref()?.window_at(point)
     }
     fn preflight_target<'a>(&'a self, target: &'a TargetBinding) -> BoxFuture<'a, CheckResult> {
-        let id = target.observation.observation_id.get();
-        let meta = self
-            .core
-            .metadata()
-            .into_iter()
-            .find(|m| m.observation_id == id);
-        let (Some(hyprland), Some(meta)) = (self.hyprland.clone(), meta) else {
-            return Box::pin(std::future::ready(CheckResult::Unavailable));
-        };
-        let (target, binding) = (target.clone(), self.binding());
-        Box::pin(async move {
-            tokio::task::spawn_blocking(move || hyprland.check(&target, &meta, binding))
-                .await
-                .ok()
-                .flatten()
-                .unwrap_or(CheckResult::Unavailable)
-        })
+        let remote = self.input.as_ref().map(|input| &input.remote);
+        check_target(self, self.hyprland.clone(), remote, target)
     }
     fn pointer(&self) -> Result<Option<(i32, i32, bool, bool)>, DesktopError> {
         Ok(None)

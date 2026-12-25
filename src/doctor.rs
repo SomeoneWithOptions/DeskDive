@@ -510,26 +510,111 @@ fn wayland_input_monitor(
     }
 }
 
+#[cfg(all(target_os = "linux", feature = "wayland"))]
+fn wayland_bluetooth(report: &mut Report, enabled: bool, devices: usize) {
+    if enabled && devices != 0 {
+        report.check(
+            "Wayland Bluetooth input",
+            true,
+            format!(
+                "Warning: {devices} Bluetooth input device(s) not monitored. Using them does not pause DeskDive. Take over with a built-in or USB device"
+            ),
+            "",
+        );
+    }
+}
+
+/// What the compositor offers for native mouse input.
 #[cfg(target_os = "linux")]
-fn wayland_input_checks(report: &mut Report, enabled: bool) {
-    let fix = "use --session x11 to drive XWayland windows only";
+#[derive(Clone, Copy, Default)]
+struct WaylandPointer {
+    protocol: Option<bool>,
+    /// `None` outside Hyprland.
+    window_checks: Option<bool>,
+}
+
+#[cfg(target_os = "linux")]
+fn wayland_pointer(
+    report: &mut Report,
+    control: &deskdive::config::ControlSettings,
+    pointer: WaylandPointer,
+) {
+    #[cfg(feature = "wayland")]
+    {
+        report.check(
+            "Wayland virtual pointer",
+            pointer.protocol == Some(true),
+            match pointer.protocol {
+                Some(true) => "zwlr_virtual_pointer_manager_v1 available",
+                Some(false) => "no zwlr_virtual_pointer_manager_v1 on this compositor",
+                None => "could not verify zwlr_virtual_pointer_manager_v1",
+            },
+            "native mouse input needs Hyprland",
+        );
+        report.check(
+            "Wayland window checks",
+            pointer.window_checks == Some(true),
+            match pointer.window_checks {
+                Some(true) => "Hyprland reports windows, layers and monitors",
+                Some(false) => "Hyprland gave no complete answer on its request socket",
+                None => "available on Hyprland only",
+            },
+            "check that HYPRLAND_INSTANCE_SIGNATURE belongs to this session",
+        );
+    }
+    let offered = pointer.protocol == Some(true) && pointer.window_checks == Some(true);
+    let opted_in = control.wayland_input && control.wayland_monitor;
+    let (detail, fix) = match (offered, opted_in) {
+        (true, true) => ("mouse only on native Wayland (raw capability)", ""),
+        (true, false) => (
+            "mouse input on native Wayland is off",
+            "Set [control] wayland_input = true and wayland_monitor = true for mouse input on Hyprland",
+        ),
+        (false, _) => (
+            "raw injection unavailable on native Wayland",
+            "use --session x11 to drive XWayland windows only",
+        ),
+    };
     report.check(
         DoctorCheckInputInjection,
-        false,
-        CheckText::availability("raw injection unavailable on native Wayland", false),
+        offered && opted_in,
+        CheckText::availability(detail, offered && opted_in),
         fix,
     );
     supervised_actions(
         report,
         false,
-        "native Wayland actions unavailable. Readable evdev devices do not prove live takeover",
-        fix,
+        if offered && opted_in {
+            "typing is unavailable on native Wayland. Mouse actions need a live input monitor, which doctor does not start"
+        } else {
+            "native Wayland actions unavailable. Readable evdev devices do not prove live takeover"
+        },
+        "use --session x11 to drive XWayland windows only",
     );
+}
+
+#[cfg(target_os = "linux")]
+fn wayland_input_checks(report: &mut Report, control: &deskdive::config::ControlSettings) {
+    let enabled = control.wayland_monitor;
+    #[cfg(feature = "wayland")]
+    let pointer = WaylandPointer {
+        protocol: deskdive::desktop::wayland::has_virtual_pointer(),
+        window_checks: deskdive::desktop::wayland::has_window_checks(),
+    };
+    #[cfg(not(feature = "wayland"))]
+    let pointer = WaylandPointer::default();
+    wayland_pointer(report, control, pointer);
     #[cfg(feature = "wayland")]
     wayland_input_monitor(
         report,
         enabled,
         deskdive::desktop::wayland::probe_evdev_monitor,
+    );
+    #[cfg(feature = "wayland")]
+    wayland_bluetooth(
+        report,
+        enabled,
+        deskdive::desktop::wayland::unmonitored_bluetooth_devices(),
     );
     #[cfg(not(feature = "wayland"))]
     report.check(
@@ -666,7 +751,7 @@ async fn display(
     hud: overlay::HudOptions,
     request: CaptureRequest,
     exclusions: &[String],
-    _wayland_monitor: bool,
+    _control: &deskdive::config::ControlSettings,
 ) -> Result<(), super::Error> {
     #[cfg(target_os = "linux")]
     let (desktop, xwayland, xwayland_server) = {
@@ -706,7 +791,7 @@ async fn display(
                     "cargo install --locked --features wayland --git https://github.com/lymvista/DeskDive",
                 );
                 if session == Session::Wayland {
-                    wayland_input_checks(report, _wayland_monitor);
+                    wayland_input_checks(report, _control);
                 }
                 return Ok(());
             }
@@ -720,7 +805,7 @@ async fn display(
                     report.check(DoctorCheckDisplayControl, true, note, "");
                 }
                 if control.backend == Session::Wayland {
-                    wayland_input_checks(report, _wayland_monitor);
+                    wayland_input_checks(report, _control);
                     return wayland_display(report, request, exclusions).await;
                 }
                 session == Session::Wayland && control.backend == Session::X11
@@ -1118,7 +1203,7 @@ pub async fn run_with_options(
         hud,
         request,
         &config.privacy.excluded_apps,
-        config.control.wayland_monitor,
+        &config.control,
     )
     .await
     {
@@ -1575,6 +1660,60 @@ mod tests {
                 .unwrap()
                 .contains("wayland_monitor = false")
         );
+    }
+
+    #[cfg(all(target_os = "linux", feature = "wayland"))]
+    #[test]
+    fn wayland_pointer_reports_protocol_windows_and_opt_in_separately() {
+        use super::{Report, WaylandPointer, wayland_pointer};
+        use deskdive::config::ControlSettings;
+
+        for (protocol, window_checks, input, monitor, injection) in [
+            (Some(true), Some(true), true, true, true),
+            (Some(true), Some(true), true, false, false),
+            (Some(true), Some(true), false, true, false),
+            (Some(true), None, true, true, false),
+            (Some(true), Some(false), true, true, false),
+            (Some(false), Some(true), true, true, false),
+            (None, None, true, true, false),
+        ] {
+            let mut report = Report::default();
+            let control = ControlSettings {
+                wayland_input: input,
+                wayland_monitor: monitor,
+                ..Default::default()
+            };
+            let pointer = WaylandPointer {
+                protocol,
+                window_checks,
+            };
+            wayland_pointer(&mut report, &control, pointer);
+            let checks = serde_json::to_value(&report.0).unwrap();
+            for (i, name, ok) in [
+                (0, "Wayland virtual pointer", protocol == Some(true)),
+                (1, "Wayland window checks", window_checks == Some(true)),
+                (2, "Input injection", injection),
+                // Doctor never starts the monitor, so it cannot claim this.
+                (3, "Supervised actions", false),
+            ] {
+                assert_eq!(checks[i]["name"], name);
+                assert_eq!(checks[i]["ok"], ok, "{name}: {checks}");
+            }
+            let off = checks[2]["detail"].as_str().unwrap().contains("is off");
+            let offered = protocol == Some(true) && window_checks == Some(true);
+            assert_eq!(off, offered && !injection);
+        }
+    }
+
+    #[cfg(all(target_os = "linux", feature = "wayland"))]
+    #[test]
+    fn bluetooth_devices_are_mentioned_only_while_monitoring() {
+        use super::{Report, wayland_bluetooth};
+        for (enabled, devices, reported) in [(true, 1, true), (true, 0, false), (false, 1, false)] {
+            let mut report = Report::default();
+            wayland_bluetooth(&mut report, enabled, devices);
+            assert_eq!(report.0.len(), usize::from(reported));
+        }
     }
 
     #[test]

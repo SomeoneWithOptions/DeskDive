@@ -1,6 +1,7 @@
 //! Read-only compositor metadata over Hyprland's request socket. It answers a
 //! whole batch in one event-loop callback, so every value in a batch describes
-//! the same state. No dispatchers, pointer movement or X11 state.
+//! the same state. No dispatchers, pointer movement or X11 state. `wlr` moves
+//! the pointer and uses `cursor` to verify it.
 use super::*;
 use serde::{Deserialize, de::DeserializeOwned};
 use std::io::{self, Write};
@@ -12,6 +13,8 @@ use std::path::Component;
 const OBSERVE_LIMIT: Duration = Duration::from_millis(500);
 /// A press has 8 ms in total. A late answer is no evidence.
 const CHECK_LIMIT: Duration = Duration::from_millis(5);
+/// With one 40 ms pointer event, a verified move stays below 100 ms.
+const CURSOR_LIMIT: Duration = Duration::from_millis(40);
 const MAX_REPLY: usize = 1 << 20;
 const SNAPSHOT: &str = "[[BATCH]]j/locked;j/activewindow;j/clients;j/layers;j/monitors;\
     j/getoption general:resize_on_border;j/getoption general:border_size;\
@@ -47,7 +50,7 @@ impl Hyprland {
         Some(Self::new(socket, passthrough))
     }
 
-    fn new(socket: PathBuf, passthrough: &[String]) -> Self {
+    pub fn new(socket: PathBuf, passthrough: &[String]) -> Self {
         Self {
             socket,
             passthrough: passthrough.to_vec(),
@@ -65,6 +68,28 @@ impl Hyprland {
             monitor.info.primary = false;
         }
         Some(monitors)
+    }
+
+    /// Where the pointer is, in whole logical units.
+    pub fn cursor(&self) -> Option<(i32, i32)> {
+        let reply = self.request("j/cursorpos", CURSOR_LIMIT).ok()?;
+        let Cursor { x, y } = serde_json::from_slice(&reply).ok()?;
+        Some((x, y))
+    }
+
+    pub fn answers(&self) -> bool {
+        self.snapshot(OBSERVE_LIMIT).is_some()
+    }
+
+    /// Whether this socket and an xdg-output layout describe the same outputs.
+    pub fn has_monitors(&self, layout: &[WaylandMonitor]) -> bool {
+        self.query::<Vec<Monitor>>("j/monitors")
+            .is_some_and(|live| same_outputs(&live, layout))
+    }
+
+    /// The compositor contradicted the observed layout since `observed`.
+    pub fn layout_lost(&self) -> bool {
+        self.layout.lock().unwrap().is_empty()
     }
 
     pub fn observed(&self, monitors: &[WaylandMonitor]) {
@@ -116,6 +141,7 @@ impl Hyprland {
             return None;
         }
         if !snapshot.matches(&layout) {
+            self.layout.lock().unwrap().clear();
             return Some(Changed);
         }
         let Some((window, foreground)) = snapshot.active.describe(&layout) else {
@@ -243,7 +269,7 @@ fn connect(path: &Path, limit: Option<Duration>) -> io::Result<UnixStream> {
 }
 
 /// Undo `place_monitors` for the center of one screenshot pixel.
-fn logical_point(layout: &[WaylandMonitor], (x, y): (i32, i32)) -> Option<(f64, f64)> {
+pub(super) fn logical_point(layout: &[WaylandMonitor], (x, y): (i32, i32)) -> Option<(f64, f64)> {
     let monitor = layout.iter().find(|m| m.info.bounds.contains(x, y))?;
     let (pixels, logical) = (monitor.info.bounds, monitor.logical);
     let axis = |v: i32, from: i32, size: u32, to: i32, len: u32| {
@@ -252,6 +278,20 @@ fn logical_point(layout: &[WaylandMonitor], (x, y): (i32, i32)) -> Option<(f64, 
     Some((
         axis(x, pixels.x, pixels.width, logical.x, logical.width),
         axis(y, pixels.y, pixels.height, logical.y, logical.height),
+    ))
+}
+
+/// The screenshot pixel at the center of one logical unit.
+pub(super) fn pixel_at(layout: &[WaylandMonitor], (x, y): (i32, i32)) -> Option<(i32, i32)> {
+    let monitor = layout.iter().find(|m| m.logical.contains(x, y))?;
+    let (pixels, logical) = (monitor.info.bounds, monitor.logical);
+    let axis = |v: i32, from: i32, size: u32, to: i32, len: u32| {
+        let offset = (f64::from(v.abs_diff(from)) + 0.5) * f64::from(len) / f64::from(size);
+        to.saturating_add(offset as i32)
+    };
+    Some((
+        axis(x, logical.x, logical.width, pixels.x, pixels.width),
+        axis(y, logical.y, logical.height, pixels.y, pixels.height),
     ))
 }
 
@@ -345,6 +385,26 @@ fn outputs(monitors: &[Monitor]) -> Option<Vec<LogicalOutput>> {
         .filter(|m| m.disabled != Some(true))
         .map(Monitor::output)
         .collect()
+}
+
+fn same_outputs(monitors: &[Monitor], layout: &[WaylandMonitor]) -> bool {
+    let Some(live) = outputs(monitors) else {
+        return false;
+    };
+    live.len() == layout.len()
+        && live.iter().all(|o| {
+            layout.iter().any(|m| {
+                m.info.id == o.name
+                    && m.logical == o.logical
+                    && (m.info.bounds.width, m.info.bounds.height) == o.native
+            })
+        })
+}
+
+#[derive(Deserialize)]
+struct Cursor {
+    x: i32,
+    y: i32,
 }
 
 /// Names can repeat after a rename. Compare every handle the version reports.
@@ -562,17 +622,7 @@ impl Snapshot {
 
     /// Whether the observed screenshot still maps onto these monitors.
     fn matches(&self, layout: &[WaylandMonitor]) -> bool {
-        let Some(live) = outputs(&self.monitors) else {
-            return false;
-        };
-        live.len() == layout.len()
-            && live.iter().all(|o| {
-                layout.iter().any(|m| {
-                    m.info.id == o.name
-                        && m.logical == o.logical
-                        && (m.info.bounds.width, m.info.bounds.height) == o.native
-                })
-            })
+        same_outputs(&self.monitors, layout)
     }
 
     /// Layers above windows. A missing monitor or level is no evidence.
@@ -688,4 +738,4 @@ impl Snapshot {
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

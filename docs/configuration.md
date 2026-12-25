@@ -409,7 +409,7 @@ The [options reference](#options-reference) covers execution mode, review and ho
 - `pacing` defaults to `"standard"` for human-readable motion. `"fast"` minimizes the pre-click pause. `"calm"` adds a 300 ms guard before clicking. Moving the pointer past the threshold (3 px observed on 2x macOS) cancels the click.
 - `interrupt_on_external_input` defaults to `false`. When enabled, external injected input may pause or trigger double-Escape. It cannot approve requests, send F8 cues or restore monitor health.
 - `wayland_monitor` defaults to `false`. It enables read-only evdev monitoring for physical interruption tracking on Linux Wayland.
-- `wayland_input` defaults to `false`. Opt-in gate for Wayland RemoteDesktop portal input experiments; remains hardware-gated without verified Hold release and confirmation origin on the target compositor.
+- `wayland_input` defaults to `false`. With `wayland_monitor = true` it enables [native mouse input on Hyprland](./wayland.md#hyprland-mouse-input). On GNOME and COSMIC it is an opt-in gate for RemoteDesktop portal input experiments and stays hardware-gated.
 - `wayland_passthrough_layers` defaults to `[]`. It lists layer-shell namespaces, matched exactly, that the Hyprland window check ignores. See [Hyprland window checks](./wayland.md#hyprland-window-checks).
 - `wayland_restore_token` defaults to `false`. It permits storing only the ScreenCast selection token privately so repeated Wayland captures can reuse the chosen screen. It grants no input or approval rights.
 

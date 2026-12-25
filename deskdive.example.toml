@@ -57,6 +57,8 @@ action_block_enabled = false
 unknown_text_focus = "block"
 interrupt_on_external_input = false
 wayland_monitor = false
+# Hyprland only. Native mouse input, needs wayland_monitor = true as well.
+# wayland_input = false
 wayland_restore_token = false
 # Hyprland only. Layers to ignore when checking what is under a click. A
 # notification that appears there just before a click could receive it.

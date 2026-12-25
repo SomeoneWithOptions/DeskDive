@@ -1,4 +1,5 @@
-//! Portal input uses the authorizing connection. The capture mutex is never
+//! Portal input uses the authorizing connection, Hyprland its own virtual
+//! pointer. Both share this queue. The capture mutex is never
 //! acquired by admission, input delivery, takeover or compensation.
 use super::*;
 use crate::control::{HeldInput, HeldInputState, HeldInputs, RefusalCode};
@@ -18,7 +19,9 @@ pub(super) enum RemoteHeld {
 pub(super) enum Notify {
     Down(RemoteHeld),
     Up(RemoteHeld),
+    /// Stream pixels for the portal, a fraction of the layout for Hyprland.
     Motion(f64, f64),
+    /// Positive steps scroll down.
     Wheel(i32),
 }
 
@@ -26,10 +29,17 @@ pub(super) fn uncertain() -> DesktopError {
     DesktopError::Backend("Wayland input delivery uncertain".into())
 }
 
+/// What a screenshot pixel maps to.
+#[derive(Clone)]
+enum Geometry {
+    Stream(MonitorInfo),
+    Layout(Vec<WaylandMonitor>),
+}
+
 struct RemoteState {
     health: watch::Receiver<MonitorHealth>,
     evidence: WaylandEvidence,
-    geometry: Mutex<Option<MonitorInfo>>,
+    geometry: Mutex<Option<Geometry>>,
     held: Mutex<Vec<RemoteHeld>>,
     stop: CancellationToken,
 }
@@ -113,7 +123,21 @@ impl Remote {
     }
 
     pub fn set_monitor(&self, monitor: Option<MonitorInfo>) {
-        *self.state.geometry.lock().unwrap() = monitor;
+        *self.state.geometry.lock().unwrap() = monitor.map(Geometry::Stream);
+    }
+
+    pub fn set_layout(&self, monitors: Option<&[WaylandMonitor]>) {
+        let layout = monitors.filter(|m| !m.is_empty());
+        *self.state.geometry.lock().unwrap() = layout.map(|m| Geometry::Layout(m.to_vec()));
+    }
+
+    fn geometry(&self) -> Result<Geometry, DesktopError> {
+        let geometry = self.state.geometry.lock().unwrap();
+        geometry.clone().ok_or_else(unavailable)
+    }
+
+    fn holds(&self, input: RemoteHeld) -> bool {
+        self.state.held.lock().unwrap().contains(&input)
     }
 
     pub fn stop(&self) {
@@ -146,7 +170,7 @@ impl Remote {
     // own runtime, so waiting for one reply never needs the caller's reactor.
     fn send(&self, event: Notify) -> Outcome {
         if let Notify::Up(input) = event
-            && !self.state.held.lock().unwrap().contains(&input)
+            && !self.holds(input)
         {
             return Ok(());
         }
@@ -364,6 +388,8 @@ fn key(name: &str) -> Result<RemoteHeld, DesktopError> {
 pub(super) struct InputDriver {
     pub core: Arc<DesktopCore>,
     pub remote: Remote,
+    /// Pointer-only input on Hyprland, with a live cursor and window checks.
+    pub pointer: Option<Arc<wlr::Session>>,
 }
 
 impl Driver for InputDriver {
@@ -374,15 +400,10 @@ impl Driver for InputDriver {
         self.remote.state.caps()
     }
     fn monitors(&self) -> Result<Vec<MonitorInfo>, DesktopError> {
-        Ok(vec![
-            self.remote
-                .state
-                .geometry
-                .lock()
-                .unwrap()
-                .clone()
-                .ok_or_else(unavailable)?,
-        ])
+        Ok(match self.remote.geometry()? {
+            Geometry::Stream(monitor) => vec![monitor],
+            Geometry::Layout(monitors) => monitors.into_iter().map(|m| m.info).collect(),
+        })
     }
     fn capture(&self, _: Rect) -> Result<RgbaImage, DesktopError> {
         Err(unavailable())
@@ -395,13 +416,49 @@ impl Driver for InputDriver {
     }
     fn pointer(&self) -> Result<Option<(i32, i32, bool, bool)>, DesktopError> {
         // Absolute motion is a request, not a live pointer sample.
-        Ok(None)
+        let Some(session) = &self.pointer else {
+            return Ok(None);
+        };
+        let Geometry::Layout(monitors) = self.remote.geometry()? else {
+            return Ok(None);
+        };
+        let held = |button| self.remote.holds(RemoteHeld::Button(button));
+        Ok(session
+            .hyprland
+            .cursor()
+            .and_then(|at| hyprland::pixel_at(&monitors, at))
+            .map(|(x, y)| (x, y, held(MouseButton::Left), held(MouseButton::Right))))
     }
     fn move_to(&self, x: i32, y: i32) -> Outcome {
-        let monitor = self.monitors()?.remove(0);
-        let point = NormPoint::from_pixel(monitor.bounds, x, y)?;
-        let logical = CoordinateMapper::new(vec![monitor])?.to_logical(None, point)?;
-        self.remote.send(Notify::Motion(logical.x, logical.y))
+        let monitors = match self.remote.geometry()? {
+            Geometry::Layout(monitors) => monitors,
+            Geometry::Stream(monitor) => {
+                let point = NormPoint::from_pixel(monitor.bounds, x, y)?;
+                let logical = CoordinateMapper::new(vec![monitor])?.to_logical(None, point)?;
+                return self.remote.send(Notify::Motion(logical.x, logical.y));
+            }
+        };
+        let session = self.pointer.as_ref().ok_or_else(unavailable)?;
+        let at = hyprland::logical_point(&monitors, (x, y))
+            .ok_or_else(|| DesktopError::InvalidInput("Target outside active displays".into()))?;
+        let all = logical_union(&monitors)?;
+        self.remote.send(Notify::Motion(
+            (at.0 - f64::from(all.x)) / f64::from(all.width),
+            (at.1 - f64::from(all.y)) / f64::from(all.height),
+        ))?;
+        // Another layout, a pointer lock or the user's own mouse can leave the
+        // cursor elsewhere. An error here stops the action before any press.
+        if session.hyprland.cursor().is_some_and(|c| reached(at, c)) {
+            Ok(())
+        } else {
+            Err(DesktopError::Backend(
+                "The pointer did not reach the requested position".into(),
+            ))
+        }
+    }
+    fn preflight_target<'a>(&'a self, target: &'a TargetBinding) -> BoxFuture<'a, CheckResult> {
+        let hyprland = self.pointer.as_ref().map(|s| s.hyprland.clone());
+        check_target(self, hyprland, Some(&self.remote), target)
     }
     fn button(&self, button: MouseButton, pressed: bool) -> Outcome {
         let held = RemoteHeld::Button(button);
@@ -412,14 +469,12 @@ impl Driver for InputDriver {
         })
     }
     fn button_needs_release(&self, button: MouseButton) -> bool {
-        self.remote
-            .state
-            .held
-            .lock()
-            .unwrap()
-            .contains(&RemoteHeld::Button(button))
+        self.remote.holds(RemoteHeld::Button(button))
     }
     fn key(&self, name: &str, pressed: bool) -> Outcome {
+        if self.pointer.is_some() {
+            return Err(wlr::keyboard_unavailable());
+        }
         let held = key(name)?;
         self.remote.send(if pressed {
             Notify::Down(held)
@@ -428,18 +483,28 @@ impl Driver for InputDriver {
         })
     }
     fn key_needs_release(&self, name: &str) -> bool {
-        key(name).is_ok_and(|held| self.remote.state.held.lock().unwrap().contains(&held))
+        key(name).is_ok_and(|held| self.remote.holds(held))
     }
     fn wheel(&self, delta: i32) -> Outcome {
         self.remote.send(Notify::Wheel(-delta.signum()))
     }
     async fn type_text(&self, text: &str, edge: &Action<'_, Self>) -> Outcome {
+        if self.pointer.is_some() {
+            return Err(wlr::keyboard_unavailable());
+        }
         edge.text_window()?;
         self.remote.type_text(text, edge).await
     }
     fn input_events(&self) -> BoxStream<'static, Result<InputEvent, DesktopError>> {
         Box::pin(futures::stream::pending())
     }
+}
+
+/// Hyprland reports whole logical units, so compare those. Allow one unit for
+/// rounding on the way there.
+fn reached((x, y): (f64, f64), cursor: (i32, i32)) -> bool {
+    let near = |want: f64, got: i32| (want.floor() - f64::from(got)).abs() <= 1.;
+    near(x, cursor.0) && near(y, cursor.1)
 }
 
 #[cfg(test)]

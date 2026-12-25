@@ -91,6 +91,11 @@ Copyright (c) 2017 Drew DeVault
 https://gitlab.freedesktop.org/wlroots/wlr-protocols
 Wayland layer-shell protocol definition in protocols/wlr-layer-shell-unstable-v1.xml. MIT.
 
+wlr-virtual-pointer-unstable-v1 (wlr-protocols)
+Copyright (c) 2019 Josef Gajdusek
+https://gitlab.freedesktop.org/wlroots/wlr-protocols
+Wayland virtual pointer protocol definition in protocols/wlr-virtual-pointer-unstable-v1.xml. MIT.
+
 Bundled web fonts (site/assets/fonts)
 -------------------------------------
 JetBrains Mono

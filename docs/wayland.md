@@ -62,7 +62,7 @@ Verified offline in container sessions invoked explicitly with `--session waylan
 | **KDE Plasma (KWin 5.27.11)** | `org.kde.KWin.ScreenShot2` (`spectacle` fallback), `wlr-layer-shell` Pill/Popover and `StatusNotifierWatcher` tray | `protocol_version: 2`, `hud_visible: true`, `confirmation_available: false`, `hold: "free"` | Capture only. Input injection reports `ok: false` even with a visible HUD. |
 | **Sway 1.10.1 (wlroots)** | `grim` capture (`HEADLESS-1`); `wlr-layer-shell` Pill rendered cleanly below the top bar | `hud_visible: true`, `confirmation_available: false`, clean foreground `daemon run` stop | Capture-only; Alpine container required host `/usr/share/fonts` for `cosmic-text` |
 | **GNOME Shell 46.0** | `xdg-desktop-portal` ScreenCast (opened lazily when capture is requested) | `protocol_version: 2`, `hud_visible: false`, `confirmation_available: false` | No `wlr-layer-shell` overlay on GNOME; input injection `ok: false`; Frame Tap sharing is not available when `hud_visible` is `false` |
-| **Hyprland (wlroots)** | `grim` with output geometry, focused-window metadata and [window checks](#hyprland-window-checks) from Hyprland's request socket (read-only) | `wlr-layer-shell` | Native Wayland is capture-only. X11 capture goes through XWayland, which cannot see native Wayland windows, so the frame is black unless an X11 app is visible. `deskdive doctor` reports a black frame as a failed `X11 image` check. Nested llvmpipe container lacks a usable output; physical-GPU reports welcome |
+| **Hyprland (wlroots)** | `grim` with output geometry, focused-window metadata and [window checks](#hyprland-window-checks) from Hyprland's request socket (read-only) | `wlr-layer-shell` | Capture-only by default, with opt-in [mouse input](#hyprland-mouse-input). X11 capture goes through XWayland, which cannot see native Wayland windows, so the frame is black unless an X11 app is visible. `deskdive doctor` reports a black frame as a failed `X11 image` check. Nested llvmpipe container lacks a usable output; physical-GPU reports welcome |
 
 On Linux without `ffmpeg` on `PATH`, `deskdive record start --json` returns `error: "no_ffmpeg"` with an explicit install hint.
 
@@ -77,11 +77,11 @@ On Linux without `ffmpeg` on `PATH`, `deskdive record start --json` returns `err
 
 - `[control] wayland_restore_token = true` (default `false`) stores only the ScreenCast selection token in private user storage so repeated captures can skip re-selecting the screen. Turning it off performs zero token file I/O. Restoring a selection grants zero input or approval authority.
 - `[control] wayland_monitor = true` (default `false`) enables opt-in read-only evdev monitoring for physical interruption detection and deduplication. Without verified hardware `/dev/input/event*` monitoring on a live native compositor, Wayland stays strictly capture-only.
-- `[control] wayland_input = true` (default `false`) enables opt-in RemoteDesktop portal input experiments; hold-release and confirmation stay gated unless the compositor verifies both input injection and physical origin.
+- `[control] wayland_input = true` (default `false`) enables [mouse input on Hyprland](#hyprland-mouse-input) together with `wayland_monitor`. With the portal it enables opt-in RemoteDesktop input experiments; hold-release and confirmation stay gated unless the compositor verifies both input injection and physical origin.
 
 ## Hyprland window checks
 
-Before an action, DeskDive asks Hyprland whether the intended window still has focus and is the one under the target point. The query is read-only and sends no input. Native input on Hyprland remains unavailable, so today this only prepares for it.
+Before an action, DeskDive asks Hyprland whether the intended window still has focus and is the one under the target point. The query is read-only and sends no input.
 
 A window is identified by its address, process and `stableId`, or the process start time on versions without `stableId`. DeskDive refuses the action when the answer is late, incomplete or ambiguous, for example with two floating windows under the point, a locked screen, or a window that spans two monitors.
 
@@ -101,13 +101,36 @@ Known limits:
 - A bar, an ignored layer or a layer below the windows that takes keyboard focus is not detected.
 - With `general:resize_on_border` enabled, a click in the rounded corner of a window can start a resize. Points in the border area around a floating window are refused.
 
+## Hyprland mouse input
+
+DeskDive can move, click, drag and scroll in native Wayland windows on Hyprland. It is off by default and needs both settings:
+
+```toml
+[control]
+wayland_input = true
+wayland_monitor = true
+```
+
+It uses `zwlr_virtual_pointer_v1` and works only while the evdev monitor can read a physical keyboard under `/dev/input/event*`. If either setting, the protocol, Hyprland's request socket or device access is missing, DeskDive stays capture-only. `deskdive doctor` reports the protocol, the window checks and the monitor on separate lines.
+
+- After every move DeskDive reads the cursor position back. If it is more than one logical pixel off, the action stops and nothing is pressed.
+- Physical input pauses DeskDive and releases every button. Losing the monitor does the same and blocks further input.
+- If DeskDive crashes or is killed during a drag, Hyprland 0.57.2 releases the button when the connection closes. The drag then ends where the pointer is.
+
+Limits:
+
+- **Bluetooth mice and keyboards are not monitored.** Using one does not pause DeskDive, because the kernel shows it under a path that other programs can also create devices in. Take over with a built-in or USB device. `deskdive doctor` warns when a Bluetooth device is connected.
+- Touchpad movement does not pause DeskDive. A physical touchpad click does.
+- Typing, Hold and Confirm are unavailable. Risky actions stay blocked.
+- Other compositors that offer the protocol stay capture-only, because DeskDive cannot check the target window there.
+
 ## KDE Plasma registration
 
 Run `deskdive register` once (or `deskdive register --overwrite` to update an existing entry while keeping unrelated keys) so KWin authorizes `ScreenShot2` in `~/.local/share/applications/deskdive.desktop`. `deskdive doctor` checks whether the entry is present without modifying it.
 
 ## Native Wayland input and confirmation
 
-Native Wayland currently supports capture only. A visible pill, ScreenCast consent, evdev monitoring or [Unattended review](./cli-and-tui.md#choosing-review-at-owner-startup) cannot enable native input or trusted Confirm. Physical takeover timing (`t2 - t0 <= 100 ms`) still needs per-compositor hardware verification. The container tests had no `/dev/input/event*` devices.
+Native Wayland supports capture only, except for opt-in [mouse input on Hyprland](#hyprland-mouse-input). A visible pill, ScreenCast consent, evdev monitoring or [Unattended review](./cli-and-tui.md#choosing-review-at-owner-startup) cannot enable native input elsewhere or trusted Confirm anywhere. Physical takeover timing (`t2 - t0 <= 100 ms`) still needs per-compositor hardware verification. The container tests had no `/dev/input/event*` devices.
 
 Use `--session wayland` to test native behavior when both backends are reachable. With XWayland, `--session x11` selects the X11 backend. Interactive confirmation and AT-SPI2 reads depend on live X11 capabilities and window identity. This grants no authority over native Wayland windows.
 

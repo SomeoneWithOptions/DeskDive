@@ -385,6 +385,28 @@ fn event_nodes(dir: &Path) -> io::Result<HashMap<PathBuf, u64>> {
     Ok(nodes)
 }
 
+/// BlueZ forwards Bluetooth mice and keyboards through uhid. `source` refuses
+/// that path, because other programs with access to uhid can use it too.
+#[allow(dead_code)] // Included directly by tests/native_linux_suite.rs.
+pub(super) fn unmonitored_bluetooth(class: &Path) -> usize {
+    let Ok(nodes) = event_nodes(class) else {
+        return 0;
+    };
+    let skipped = |node: &PathBuf| {
+        let input = fs::canonicalize(node.join("device")).ok()?;
+        let bus = fs::read_to_string(input.join("id/bustype")).ok()?;
+        let uhid = input.components().any(|part| part.as_os_str() == "uhid");
+        (uhid && bus.trim() == "0005").then_some(input)
+    };
+    // One device can have several event nodes under one HID device.
+    let devices: std::collections::HashSet<_> = nodes
+        .keys()
+        .filter_map(skipped)
+        .filter_map(|input| Some(input.parent()?.parent()?.to_owned()))
+        .collect();
+    devices.len()
+}
+
 #[allow(dead_code)] // Included directly by tests/native_linux_suite.rs.
 fn probe_in(dir: &Path, open: OpenDevice) -> io::Result<usize> {
     let mut count = 0usize;
@@ -596,6 +618,53 @@ mod tests {
         bytes.extend(code.to_ne_bytes());
         bytes.extend(value.to_ne_bytes());
         bytes
+    }
+
+    #[test]
+    fn bluetooth_devices_behind_uhid_are_counted_once_each() {
+        let dir = tempfile::tempdir().unwrap();
+        let class = dir.path().join("class");
+        fs::create_dir(&class).unwrap();
+        for (event, device, bus) in [
+            // One mouse with two nodes, and a keyboard.
+            (
+                "event1",
+                "virtual/misc/uhid/0005:046D:B034.0001/input/input1",
+                "0005",
+            ),
+            (
+                "event2",
+                "virtual/misc/uhid/0005:046D:B034.0001/input/input2",
+                "0005",
+            ),
+            (
+                "event3",
+                "virtual/misc/uhid/0005:05AC:024F.0002/input/input3",
+                "0005",
+            ),
+            // USB emulated through uhid, uinput, and a real USB device.
+            (
+                "event4",
+                "virtual/misc/uhid/0003:046D:B034.0003/input/input4",
+                "0003",
+            ),
+            ("event5", "virtual/input/input5", "0005"),
+            (
+                "event6",
+                "pci0000:00/usb7/7-1/0003:05AC:024F.0004/input/input6",
+                "0003",
+            ),
+        ] {
+            let input = dir.path().join("devices").join(device);
+            fs::create_dir_all(input.join("id")).unwrap();
+            fs::write(input.join("id/bustype"), format!("{bus}\n")).unwrap();
+            let node = input.join(event);
+            fs::create_dir(&node).unwrap();
+            std::os::unix::fs::symlink(&input, node.join("device")).unwrap();
+            std::os::unix::fs::symlink(&node, class.join(event)).unwrap();
+        }
+        assert_eq!(unmonitored_bluetooth(&class), 2);
+        assert_eq!(unmonitored_bluetooth(&dir.path().join("missing")), 0);
     }
 
     #[test]

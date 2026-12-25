@@ -128,6 +128,7 @@ fn cached_geometry_and_live_health_are_independent_of_the_capture_lock() {
     let input = InputDriver {
         core: desktop.core.clone(),
         remote: remote.clone(),
+        pointer: None,
     };
     let mut driver = CaptureDriver::new(
         desktop.core.clone(),
