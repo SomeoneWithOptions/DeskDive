@@ -959,6 +959,7 @@ fn intervention_and_pointing_settings_are_independent_and_opt_in() {
         assert!(!app.control.wayland_monitor);
         assert!(!app.control.wayland_input);
         assert!(!app.control.wayland_restore_token);
+        assert!(app.control.wayland_passthrough_layers.is_empty());
         assert!(!app.ui.share_annotations);
         assert_eq!(app.screenshots.dir, None);
         for provider in app.providers.values() {
@@ -977,6 +978,28 @@ fn intervention_and_pointing_settings_are_independent_and_opt_in() {
             && !app.control.wayland_input
             && !app.control.interrupt_on_external_input
     );
+}
+
+#[test]
+fn passthrough_layers_reject_blank_names_and_our_own_hud() {
+    let parse = |names: &str| {
+        AppConfig::from_toml_str(&format!(
+            "version = 1\n[control]\nwayland_passthrough_layers = {names}"
+        ))
+    };
+    let app = parse(r#"["omarchy-notifications"]"#).unwrap();
+    assert_eq!(
+        app.control.wayland_passthrough_layers,
+        ["omarchy-notifications"]
+    );
+    for names in [
+        r#"[""]"#,
+        r#"[" "]"#,
+        r#"["mako", "deskdive-pill"]"#,
+        r#"["deskdive-canvas"]"#,
+    ] {
+        assert!(parse(names).is_err(), "{names}");
+    }
 }
 
 #[test]

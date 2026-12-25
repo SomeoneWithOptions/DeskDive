@@ -10,6 +10,9 @@ use futures::{FutureExt, StreamExt, poll};
 use tokio::time::{Instant, timeout};
 use tokio_util::sync::CancellationToken;
 
+#[cfg(all(target_os = "linux", feature = "wayland"))]
+#[path = "fixtures/hyprland.rs"]
+mod hyprland;
 #[cfg(target_os = "linux")]
 #[path = "fixtures/xvfb.rs"]
 mod xvfb;
@@ -773,24 +776,15 @@ mod wayland_tests {
         if std::env::var_os("DESKDIVE_WAYLAND_FIXTURE").is_none() {
             return run_session(
                 "Hyprland",
-                &[
-                    (
-                        "hyprctl",
-                        r#"test "$1" = -j || exit 1
-case "$2" in
-    monitors|activewindow) exec /bin/cat "$2.json" ;;
-    *) exit 1 ;;
-esac"#,
-                    ),
-                    (
-                        "grim",
-                        r#"test "$1" = -o || exit 1
+                &[(
+                    "grim",
+                    r#"test "$1" = -o || exit 1
 if [ "$2" = small ] && [ "$3 $4" != '-s 0.75' ]; then exit 1; fi
 exec /bin/cat "$2.png""#,
-                    ),
-                ],
+                )],
             );
         }
+        let requests = super::hyprland::serve(&std::env::current_dir().unwrap(), "fixture");
         fs::write("monitors.json", r#"[
             {"id":3,"name":"right","width":12,"height":8,"x":3840,"y":0,"scale":1,"transform":1},
             {"id":1,"name":"left","width":12,"height":12,"x":-10,"y":-5,"scale":1.2,"transform":0,"focused":true},
@@ -866,6 +860,12 @@ exec /bin/cat "$2.png""#,
         assert!(!d.focus_window_by_id("0xabc").await.unwrap());
 
         fs::write("activewindow.json", r#"{"address":"0xdef","title":"Mail"}"#).unwrap();
+        // Versions without process and stable IDs still give metadata, but
+        // cannot prove that the same window keeps focus.
+        assert_eq!(
+            d.window_identity(&obs).unwrap(),
+            WindowIdentity::from(obs.active_window.as_ref().unwrap())
+        );
         let passive = d.observe_passive(CaptureRequest::default()).await.unwrap();
         assert_eq!(passive.observation_id, 0);
         let focus = passive.active_window.unwrap();
@@ -890,6 +890,13 @@ exec /bin/cat "$2.png""#,
                 .unwrap();
             assert!(frame.active_window.is_none() && frame.pointer.is_none());
         }
+        assert!(
+            requests
+                .lock()
+                .unwrap()
+                .iter()
+                .all(|r| r == "j/monitors" || r == "j/activewindow")
+        );
         // Missing native scale must not turn into 1x or reuse the stale layout.
         fs::write(
             "monitors.json",
@@ -900,6 +907,106 @@ exec /bin/cat "$2.png""#,
             d.observe(CaptureRequest::default()).await,
             Err(DesktopError::Unavailable(_))
         ));
+    }
+
+    #[tokio::test]
+    async fn hyprland_preflight_follows_the_observed_window_without_input() {
+        use deskdive::desktop::{ObservationRef, SurfaceEvidence};
+        if std::env::var_os("DESKDIVE_WAYLAND_FIXTURE").is_none() {
+            return run_session("Hyprland", &[("grim", r#"exec /bin/cat "$2.png""#)]);
+        }
+        let requests = super::hyprland::serve(&std::env::current_dir().unwrap(), "fixture");
+        image::RgbaImage::from_pixel(120, 120, image::Rgba([9, 0, 0, 255]))
+            .save("left.png")
+            .unwrap();
+        let window = |stable: &str, x: i32| {
+            format!(
+                r#"{{"address":"0xabc","title":"Notes","class":"editor","pid":7,"stableId":"{stable}",
+                "mapped":true,"hidden":false,"visible":true,"acceptsInput":true,"at":[{x},-40],"size":[50,50],
+                "workspace":{{"id":1,"name":"1"}},"floating":false,"pinned":false,"fullscreen":0}}"#
+            )
+        };
+        let show = |window: String| {
+            fs::write("clients.json", format!("[{window}]")).unwrap();
+            fs::write("activewindow.json", window).unwrap();
+        };
+        fs::write("monitors.json", r#"[{"name":"left","width":120,"height":120,"x":-100,"y":-50,"scale":1.2,
+            "transform":0,"activeWorkspace":{"id":1,"name":"1"},"specialWorkspace":{"id":0,"name":""},"reserved":[0,0,0,0]}]"#).unwrap();
+        fs::write("layers.json", r#"{"left":{"levels":{"2":[],"3":[]}}}"#).unwrap();
+        fs::write("locked.json", r#"{"locked":false}"#).unwrap();
+        let settings = [
+            ("resize_on_border", r#"{"bool":false}"#),
+            ("border_size", r#"{"int":2}"#),
+            ("extend_border_grab_area", r#"{"int":15}"#),
+        ];
+        for (name, value) in settings {
+            fs::write(format!("getoption general:{name}.json"), value).unwrap();
+        }
+        show(window("a1", -80));
+        let d = desktop_for(deskdive::session::Session::Wayland).unwrap();
+        let obs = d.observe(CaptureRequest::default()).await.unwrap();
+        let foreground = d.window_identity(&obs).unwrap();
+        assert_eq!(
+            (foreground.process_id, foreground.lifetime.as_deref()),
+            (Some(7), Some("a1"))
+        );
+        let anchor = (-80, -30);
+        let hit = d.hit_window(anchor, &foreground);
+        assert_eq!(hit.as_ref(), Some(&foreground));
+        assert_eq!(d.hit_window((-3, 40), &foreground), None);
+        let binding = d.binding().reference;
+        let mut target = TargetBinding {
+            observation: ObservationRef {
+                surface_id: binding.surface_id,
+                observation_id: obs.observation_id.try_into().unwrap(),
+            },
+            evidence: SurfaceEvidence {
+                binding,
+                topology_revision: 1,
+                layout_revision: 1,
+                source_revision: 0,
+                foreground: Some(foreground),
+                geometry: d.window_geometry(obs.observation_id),
+                hit,
+            },
+            anchor: Some(anchor),
+        };
+        // The real 5 ms limit applies here, so allow for a stalled test thread.
+        let check = async |target: &TargetBinding| {
+            for _ in 0..20 {
+                match d.preflight(target).await {
+                    CheckResult::Unavailable => {}
+                    result => return result,
+                }
+            }
+            CheckResult::Unavailable
+        };
+        for anchor in [Some(anchor), None] {
+            target.anchor = anchor;
+            target.evidence.hit = target.evidence.hit.filter(|_| anchor.is_some());
+            show(window("a1", -80));
+            assert_eq!(check(&target).await, CheckResult::Matched);
+            show(window("b2", -80));
+            assert_eq!(check(&target).await, CheckResult::Changed);
+            show(window("a1", -79));
+            assert_eq!(check(&target).await, CheckResult::Changed);
+        }
+        show(window("a1", -80));
+        fs::write("locked.json", r#"{"locked":true}"#).unwrap();
+        assert_eq!(check(&target).await, CheckResult::Unavailable);
+        assert_capture_only(&*d);
+        assert!(
+            requests
+                .lock()
+                .unwrap()
+                .iter()
+                .flat_map(|r| r.trim_start_matches("[[BATCH]]").split(';'))
+                .all(|c| {
+                    let c = c.trim_start_matches("j/");
+                    c.starts_with("getoption ")
+                        || ["locked", "activewindow", "clients", "layers", "monitors"].contains(&c)
+                })
+        );
     }
 
     #[tokio::test]

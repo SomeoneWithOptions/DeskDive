@@ -140,16 +140,7 @@ impl WindowQuery<'_> {
             reply.value32()?.next().filter(|p| *p != 0)
         };
         let process_id = pid();
-        // Field 22 is process start time. The comm field can contain spaces and ')'.
-        let lifetime = process_id.and_then(|pid| {
-            std::fs::read_to_string(format!("/proc/{pid}/stat"))
-                .ok()?
-                .rsplit_once(')')?
-                .1
-                .split_whitespace()
-                .nth(19)
-                .map(str::to_owned)
-        });
+        let lifetime = process_id.and_then(crate::desktop::preflight::process_start);
         WindowIdentity {
             id: id.to_string(),
             app,

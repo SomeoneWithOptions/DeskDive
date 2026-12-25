@@ -30,6 +30,19 @@ impl From<&super::WindowInfo> for WindowIdentity {
     }
 }
 
+/// Tells a process apart from a later one with the same ID.
+#[cfg(target_os = "linux")]
+pub(super) fn process_start(pid: u32) -> Option<String> {
+    // Field 22 is process start time. The comm field can contain spaces and ')'.
+    std::fs::read_to_string(format!("/proc/{pid}/stat"))
+        .ok()?
+        .rsplit_once(')')?
+        .1
+        .split_whitespace()
+        .nth(19)
+        .map(str::to_owned)
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SurfaceEvidence {
     pub binding: SurfaceBindingRef,

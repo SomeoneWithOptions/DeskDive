@@ -410,6 +410,7 @@ The [options reference](#options-reference) covers execution mode, review and ho
 - `interrupt_on_external_input` defaults to `false`. When enabled, external injected input may pause or trigger double-Escape. It cannot approve requests, send F8 cues or restore monitor health.
 - `wayland_monitor` defaults to `false`. It enables read-only evdev monitoring for physical interruption tracking on Linux Wayland.
 - `wayland_input` defaults to `false`. Opt-in gate for Wayland RemoteDesktop portal input experiments; remains hardware-gated without verified Hold release and confirmation origin on the target compositor.
+- `wayland_passthrough_layers` defaults to `[]`. It lists layer-shell namespaces, matched exactly, that the Hyprland window check ignores. See [Hyprland window checks](./wayland.md#hyprland-window-checks).
 - `wayland_restore_token` defaults to `false`. It permits storing only the ScreenCast selection token privately so repeated Wayland captures can reuse the chosen screen. It grants no input or approval rights.
 
 ### Voice capture timing and wake words

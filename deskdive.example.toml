@@ -58,6 +58,9 @@ unknown_text_focus = "block"
 interrupt_on_external_input = false
 wayland_monitor = false
 wayland_restore_token = false
+# Hyprland only. Layers to ignore when checking what is under a click. A
+# notification that appears there just before a click could receive it.
+# wayland_passthrough_layers = ["omarchy-notifications"]
 # Optional voice capture timing & wake words (wake_enabled = true requires a
 # loopback speech endpoint such as local Whisper on 127.0.0.1/localhost):
 # wake_enabled = false

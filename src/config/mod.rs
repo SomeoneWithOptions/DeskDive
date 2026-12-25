@@ -466,6 +466,9 @@ pub struct ControlSettings {
     pub wayland_monitor: bool,
     pub wayland_restore_token: bool,
     pub wayland_input: bool,
+    /// Layer-shell namespaces a Hyprland check may ignore, matched exactly.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub wayland_passthrough_layers: Vec<String>,
     pub execution_mode: ExecutionMode,
     #[serde(default, skip_serializing_if = "is_standard_review_policy")]
     pub review_policy: crate::control::ReviewPolicy,
@@ -510,6 +513,7 @@ impl Default for ControlSettings {
             wayland_monitor: false,
             wayland_restore_token: false,
             wayland_input: false,
+            wayland_passthrough_layers: Vec::new(),
             execution_mode: ExecutionMode::default(),
             review_policy: crate::control::ReviewPolicy::Standard,
             pacing: ActionPacing::default(),
@@ -1197,6 +1201,17 @@ impl AppConfig {
             || self.control.min_speech_ms == 0
         {
             return Err(invalid("Invalid wake words or speech timing"));
+        }
+        // The HUD takes clicks. Ignoring it could send one to the window below.
+        if self
+            .control
+            .wayland_passthrough_layers
+            .iter()
+            .any(|name| name.trim().is_empty() || name.starts_with("deskdive-"))
+        {
+            return Err(invalid(
+                "wayland_passthrough_layers cannot contain blank names or DeskDive's own HUD",
+            ));
         }
         if self.recording.max_disk_mb == Some(0)
             || self.recording.output_dir.as_deref().is_some_and(|dir| {

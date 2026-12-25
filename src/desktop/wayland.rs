@@ -55,6 +55,7 @@ struct CaptureEpoch {
 struct CaptureDriver {
     core: Arc<DesktopCore>,
     input: Option<remote::InputDriver>,
+    hyprland: Option<Arc<hyprland::Hyprland>>,
     capture: Arc<Mutex<CaptureSession>>,
     // Cancellation must not queue behind Session::frame's blocking wait.
     portal: Option<(CancellationToken, TaskTracker)>,
@@ -1485,7 +1486,10 @@ impl WaylandDesktop {
         let driver = if matches!(tool, CaptureTool::KWin | CaptureTool::Portal) {
             None
         } else {
-            Some(CaptureDriver::new(core.clone(), CaptureDriver::new_grim()?))
+            Some(CaptureDriver::grim(
+                core.clone(),
+                &settings.wayland_passthrough_layers,
+            )?)
         };
         Ok(Self {
             monitor: tokio::sync::watch::channel(if settings.wayland_monitor {
@@ -1578,7 +1582,7 @@ impl WaylandDesktop {
 }
 
 impl DesktopBackend for WaylandDesktop {
-    // Hyprland identifies only the focused window. Keep the default
+    // Hyprland cannot prove what every captured pixel shows. Keep the default
     // configure_exclusions refusal for nonempty lists before portal startup.
     fn app_coverage(&self, _source: Rect, excluded_apps: &[String]) -> AppCoverage {
         if excluded_apps.is_empty() {
@@ -1628,10 +1632,28 @@ impl DesktopBackend for WaylandDesktop {
             .or(Some(self.tool.name()))
     }
 
-    // Hyprland activewindow is observation metadata only. No per-step
-    // compositor query can attest foreground lifetime and pointer hit.
-    fn preflight<'a>(&'a self, _: &'a TargetBinding) -> BoxFuture<'a, CheckResult> {
-        Box::pin(std::future::ready(CheckResult::Unavailable))
+    fn window_identity(&self, frame: &Observation) -> Option<WindowIdentity> {
+        self.epoch().driver.get()?.window_identity(frame)
+    }
+
+    fn hit_window(
+        &self,
+        anchor: (i32, i32),
+        foreground: &WindowIdentity,
+    ) -> Option<WindowIdentity> {
+        self.epoch().driver.get()?.hit_window(anchor, foreground)
+    }
+
+    fn window_geometry(&self, observation_id: u64) -> Option<WindowGeometry> {
+        self.epoch().driver.get()?.window_geometry(observation_id)
+    }
+
+    // Only Hyprland can attest foreground lifetime and pointer hit per step.
+    fn preflight<'a>(&'a self, target: &'a TargetBinding) -> BoxFuture<'a, CheckResult> {
+        match self.epoch().driver.get().cloned() {
+            Some(driver) => Box::pin(async move { driver.preflight_target(target).await }),
+            None => Box::pin(std::future::ready(CheckResult::Unavailable)),
+        }
     }
 
     fn capabilities(&self) -> Capabilities {
@@ -1718,9 +1740,19 @@ impl CaptureDriver {
         Self {
             core,
             input,
+            hyprland: None,
             capture: Arc::new(Mutex::new(session)),
             portal: None,
         }
+    }
+
+    fn grim(core: Arc<DesktopCore>, passthrough: &[String]) -> Result<Self, DesktopError> {
+        let hyprland = hyprland::Hyprland::detect(passthrough).map(Arc::new);
+        let session = Self::new_grim(hyprland.as_deref())?;
+        Ok(Self {
+            hyprland,
+            ..Self::new(core, session)
+        })
     }
 
     fn open(
@@ -1733,7 +1765,7 @@ impl CaptureDriver {
         let session = match tool {
             CaptureTool::KWin => Self::new_kwin(init)?,
             CaptureTool::Portal => CaptureSession::Portal(portal::Session::open(init)?),
-            _ => Self::new_grim()?,
+            _ => return Self::grim(core, &[]),
         };
         let portal = matches!(session, CaptureSession::Portal(_)).then_some(retirement);
         Ok(Self {
@@ -1742,9 +1774,9 @@ impl CaptureDriver {
         })
     }
 
-    fn new_grim() -> Result<CaptureSession, DesktopError> {
+    fn new_grim(hyprland: Option<&hyprland::Hyprland>) -> Result<CaptureSession, DesktopError> {
         // Prefer the compositor's xdg-output sizes, shared with layer-shell.
-        // hyprctl prints scale with limited precision.
+        // Hyprland prints scale with limited precision.
         if let Ok(mut watcher) = kwin::OutputWatcher::connect()
             && let Ok(outputs) = watcher.snapshot()
             && let Ok(monitors) = fallback_monitors_from_outputs(&outputs)
@@ -1756,9 +1788,7 @@ impl CaptureDriver {
                 source: OutputCapture::Grim,
             })));
         }
-        if hyprland::detected()
-            && let Some(monitors) = hyprland::monitors()
-        {
+        if let Some(monitors) = hyprland.and_then(hyprland::Hyprland::monitors) {
             return Ok(CaptureSession::Hyprland(monitors));
         }
         Ok(CaptureSession::Single {
@@ -1879,13 +1909,18 @@ impl Driver for CaptureDriver {
             }]),
             CaptureSession::Portal(session) => Ok(vec![session.monitor()?]),
             CaptureSession::Hyprland(monitors) => {
-                *monitors = hyprland::monitors().ok_or_else(|| {
+                let hyprland = self.hyprland.as_ref();
+                *monitors = hyprland.and_then(|h| h.monitors()).ok_or_else(|| {
                     DesktopError::Unavailable("Hyprland output geometry unavailable".into())
                 })?;
+                hyprland.inspect(|h| h.observed(monitors));
                 Ok(monitors.iter().map(|m| m.info.clone()).collect())
             }
             CaptureSession::Plasma(session) => {
                 session.refresh()?;
+                if let Some(hyprland) = &self.hyprland {
+                    hyprland.observed(&session.monitors);
+                }
                 Ok(session.monitors.iter().map(|m| m.info.clone()).collect())
             }
         }
@@ -1918,9 +1953,9 @@ impl Driver for CaptureDriver {
         &self,
         _: &[String],
     ) -> Result<Option<(WindowInfo, WindowIdentity)>, DesktopError> {
-        if !hyprland::detected() {
+        let Some(hyprland) = &self.hyprland else {
             return Ok(None);
-        }
+        };
         let session = self.capture.lock().unwrap();
         let monitors = match &*session {
             CaptureSession::Hyprland(monitors) => monitors.as_slice(),
@@ -1933,10 +1968,29 @@ impl Driver for CaptureDriver {
             } => &[],
             _ => return Ok(None),
         };
-        Ok(hyprland::active_window(monitors).map(|w| {
-            let identity = WindowIdentity::from(&w);
-            (w, identity)
-        }))
+        Ok(hyprland.active_window(monitors))
+    }
+    fn hit_test(&self, point: (i32, i32), _: &WindowIdentity) -> Option<WindowIdentity> {
+        self.hyprland.as_ref()?.window_at(point)
+    }
+    fn preflight_target<'a>(&'a self, target: &'a TargetBinding) -> BoxFuture<'a, CheckResult> {
+        let id = target.observation.observation_id.get();
+        let meta = self
+            .core
+            .metadata()
+            .into_iter()
+            .find(|m| m.observation_id == id);
+        let (Some(hyprland), Some(meta)) = (self.hyprland.clone(), meta) else {
+            return Box::pin(std::future::ready(CheckResult::Unavailable));
+        };
+        let (target, binding) = (target.clone(), self.binding());
+        Box::pin(async move {
+            tokio::task::spawn_blocking(move || hyprland.check(&target, &meta, binding))
+                .await
+                .ok()
+                .flatten()
+                .unwrap_or(CheckResult::Unavailable)
+        })
     }
     fn pointer(&self) -> Result<Option<(i32, i32, bool, bool)>, DesktopError> {
         Ok(None)

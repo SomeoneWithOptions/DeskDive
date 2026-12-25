@@ -93,34 +93,28 @@ fn stripped_environment_prefers_portal_only_with_session_bus() {
 
 #[cfg(feature = "wayland")]
 #[tokio::test]
-async fn guarded_workflow_never_queries_hyprctl_per_step() {
+async fn a_pin_without_an_observation_never_queries_hyprland() {
     use deskdive::desktop::{
         CheckResult, ObservationRef, SurfaceEvidence, TargetBinding, WindowIdentity,
         wayland::WaylandDesktop,
     };
-    use std::{fs, os::unix::fs::PermissionsExt};
-    const CHILD: &str = "DESKDIVE_HYPR_CALLS";
-    let Some(calls) = std::env::var_os(CHILD) else {
+    const CHILD: &str = "DESKDIVE_HYPR_PIN";
+    if std::env::var_os(CHILD).is_none() {
         let dir = tempfile::tempdir().unwrap();
-        let command = dir.path().join("hyprctl");
-        fs::write(
-            &command,
-            r#"#!/bin/sh
-echo "$2" >> "$DESKDIVE_HYPR_CALLS"
-echo '[{"name":"DP-1","x":0,"y":0,"width":64,"height":32,"scale":1,"transform":0}]'
-"#,
+        std::fs::write(
+            dir.path().join("monitors.json"),
+            r#"[{"name":"DP-1","x":0,"y":0,"width":64,"height":32,"scale":1,"transform":0}]"#,
         )
         .unwrap();
-        fs::set_permissions(command, fs::Permissions::from_mode(0o700)).unwrap();
         let status = std::process::Command::new(std::env::current_exe().unwrap())
             .env_clear()
             .env("TMPDIR", std::env::temp_dir())
-            .env("PATH", dir.path())
-            .env(CHILD, dir.path().join("calls"))
+            .env("XDG_RUNTIME_DIR", dir.path())
+            .env(CHILD, "1")
             .env("HYPRLAND_INSTANCE_SIGNATURE", "isolated")
             .args([
                 "--exact",
-                "guarded_workflow_never_queries_hyprctl_per_step",
+                "a_pin_without_an_observation_never_queries_hyprland",
                 "--test-threads=1",
                 "-q",
             ])
@@ -128,7 +122,9 @@ echo '[{"name":"DP-1","x":0,"y":0,"width":64,"height":32,"scale":1,"transform":0
             .unwrap();
         assert!(status.success());
         return;
-    };
+    }
+    let runtime = std::env::var_os("XDG_RUNTIME_DIR").unwrap();
+    let requests = hyprland::serve(runtime.as_ref(), "isolated");
     let desktop = WaylandDesktop::with_settings(&ControlSettings {
         wayland_input: true,
         wayland_monitor: true,
@@ -137,7 +133,7 @@ echo '[{"name":"DP-1","x":0,"y":0,"width":64,"height":32,"scale":1,"transform":0
     .unwrap();
     // One probe for initial monitor discovery. Neither a forged foreground
     // nor an unanchored Wait may trigger another compositor command.
-    assert_eq!(fs::read_to_string(&calls).unwrap(), "monitors\n");
+    assert_eq!(*requests.lock().unwrap(), ["j/monitors"]);
     let window = WindowIdentity {
         id: "0x1".into(),
         app: None,
@@ -163,10 +159,15 @@ echo '[{"name":"DP-1","x":0,"y":0,"width":64,"height":32,"scale":1,"transform":0
         };
         assert!(!desktop.capabilities().input_injection);
         assert_eq!(desktop.preflight(&target).await, CheckResult::Unavailable);
-        assert!(desktop.hit_window((1, 1), &window).is_none());
     }
-    assert_eq!(fs::read_to_string(calls).unwrap(), "monitors\n");
+    assert_eq!(*requests.lock().unwrap(), ["j/monitors"]);
+    // A hit test does ask, but this layout was never observed.
+    assert!(desktop.hit_window((1, 1), &window).is_none());
 }
+
+#[cfg(feature = "wayland")]
+#[path = "fixtures/hyprland.rs"]
+mod hyprland;
 
 #[cfg(feature = "wayland")]
 #[path = "fixtures/wayland_remote/raw.rs"]
