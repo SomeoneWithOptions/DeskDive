@@ -102,8 +102,13 @@ const KEY_ESC: u16 = 1;
 const BTN_LEFT: u16 = 0x110;
 const BTN_RIGHT: u16 = 0x111;
 const BTN_MIDDLE: u16 = 0x112;
-const BTN_TOOL_FINGER: u32 = 0x145;
+const BTN_TOOL_FINGER: u16 = 0x145;
+const BTN_TOOL_QUINTTAP: u16 = 0x148;
 const BTN_TOUCH: u16 = 0x14a;
+const BTN_TOOL_DOUBLETAP: u16 = 0x14d;
+const BTN_TOOL_QUADTAP: u16 = 0x14f;
+const ABS_X: u16 = 0;
+const ABS_Y: u16 = 1;
 const INPUT_PROP_DIRECT: u32 = 1;
 const INPUT_PROP_BUTTONPAD: u32 = 2;
 
@@ -112,8 +117,174 @@ fn clickpad(events: &Bitmap, keys: &Bitmap, properties: &Bitmap) -> bool {
         && events.has(EV_ABS.into())
         && keys.has(BTN_TOUCH.into())
         && keys.has(BTN_LEFT.into())
-        && (keys.has(BTN_TOOL_FINGER) || properties.has(INPUT_PROP_BUTTONPAD))
+        && (keys.has(BTN_TOOL_FINGER.into()) || properties.has(INPUT_PROP_BUTTONPAD))
         && !properties.has(INPUT_PROP_DIRECT)
+}
+
+/// Finger travel and taps of one clickpad, from the single-touch axes. Travel
+/// becomes ordinary motion, so the takeover deadband stays the only threshold.
+struct Touch {
+    /// Motion units per device unit for X and Y, at 1000 units per inch.
+    scale: [f64; 2],
+    position: [i32; 2],
+    reported: [i32; 2],
+    down: bool,
+    /// Bit n is set while the kernel reports n + 1 fingers.
+    tools: u8,
+    fingers: u32,
+    contact: Option<Contact>,
+    buttons: u8,
+    clicked: bool,
+    /// Second half of a tap, delivered before the next read.
+    release: Option<Sample>,
+}
+
+/// From the first finger down to the last finger up.
+struct Contact {
+    /// When the last finger landed, or lifted after that in time for a tap.
+    since: Duration,
+    /// Fingers of a possible tap, 0 after a hold.
+    armed: u32,
+    moved: (f64, f64),
+    /// Travel or a physical click. No later finger can make this a tap.
+    dead: bool,
+}
+
+const UNITS_PER_MM: f64 = 1000. / 25.4;
+const TAP_TIME: Duration = Duration::from_millis(180);
+const TAP_TRAVEL: f64 = 1.3 * UNITS_PER_MM;
+
+impl Touch {
+    /// `None` without a usable resolution. The pad then reports only buttons.
+    fn new(axes: [libc::input_absinfo; 2]) -> Option<Self> {
+        if axes
+            .iter()
+            .any(|a| a.resolution <= 0 || a.maximum <= a.minimum)
+        {
+            return None;
+        }
+        let position = axes.map(|a| a.value);
+        Some(Self {
+            scale: axes.map(|a| UNITS_PER_MM / f64::from(a.resolution)),
+            position,
+            reported: position,
+            // A finger may already rest on the pad, and its touch edge is gone.
+            // Without one, no axis event arrives before the next touch edge.
+            down: true,
+            tools: 0,
+            fingers: 1,
+            contact: Some(Contact {
+                since: Duration::ZERO,
+                armed: 0,
+                moved: (0., 0.),
+                dead: true,
+            }),
+            buttons: 0,
+            clicked: false,
+            release: None,
+        })
+    }
+
+    fn record(&mut self, ty: u16, code: u16, value: i32) {
+        let set = |mask: &mut u8, bit: u16| {
+            *mask = *mask & !(1 << bit) | u8::from(value != 0) << bit;
+        };
+        match (ty, code) {
+            (EV_ABS, ABS_X | ABS_Y) => self.position[usize::from(code)] = value,
+            (EV_KEY, BTN_TOUCH) => {
+                self.down = value != 0;
+                if self.down {
+                    self.contact = None;
+                }
+            }
+            (EV_KEY, BTN_TOOL_FINGER) => set(&mut self.tools, 0),
+            (EV_KEY, BTN_TOOL_DOUBLETAP..=BTN_TOOL_QUADTAP) => {
+                set(&mut self.tools, code - BTN_TOOL_DOUBLETAP + 1);
+            }
+            (EV_KEY, BTN_TOOL_QUINTTAP) => set(&mut self.tools, 4),
+            (EV_KEY, BTN_LEFT..=BTN_MIDDLE) => {
+                set(&mut self.buttons, code - BTN_LEFT);
+                self.clicked |= value != 0;
+            }
+            _ => {}
+        }
+    }
+
+    /// One complete frame. The kernel moves the single-touch axes to another
+    /// finger when one lifts, so a changed finger count only sets a new origin.
+    fn report(&mut self, time: Duration) -> Option<Gesture> {
+        let fingers = match self.down {
+            true => (u8::BITS - self.tools.leading_zeros()).max(1),
+            false => 0,
+        };
+        let before = std::mem::replace(&mut self.fingers, fingers);
+        let from = std::mem::replace(&mut self.reported, self.position);
+        let clicked = self.clicked;
+        if fingers == 0 {
+            self.clicked = self.buttons != 0;
+        }
+        let Some(contact) = &mut self.contact else {
+            if fingers > 0 {
+                self.contact = Some(Contact {
+                    since: time,
+                    armed: fingers,
+                    moved: (0., 0.),
+                    dead: false,
+                });
+            }
+            return None;
+        };
+        contact.dead |= clicked;
+        if fingers > before {
+            contact.since = time;
+            contact.armed = fingers;
+            return None;
+        }
+        if fingers < before {
+            // Like libinput, restart the time limit with every finger. Three
+            // fingers click once the first one lifts, two need both to lift.
+            let in_time = time.saturating_sub(contact.since) <= TAP_TIME;
+            contact.since = time;
+            let armed = if in_time { contact.armed } else { 0 };
+            let tap = match armed {
+                1 if fingers == 0 => Some(BTN_LEFT),
+                2 if fingers == 0 => Some(BTN_RIGHT),
+                3 => Some(BTN_MIDDLE),
+                _ => None,
+            };
+            contact.armed = if tap.is_some() { 0 } else { armed };
+            let dead = contact.dead;
+            if fingers == 0 {
+                self.contact = None;
+            }
+            return tap.filter(|_| !dead).map(Gesture::Tap);
+        }
+        if fingers == 0 || from == self.position {
+            return None;
+        }
+        let delta = |i: usize| (f64::from(self.position[i]) - f64::from(from[i])) * self.scale[i];
+        let (dx, dy) = (delta(0), delta(1));
+        contact.moved.0 += dx;
+        contact.moved.1 += dy;
+        contact.dead |= contact.moved.0.hypot(contact.moved.1) >= TAP_TRAVEL;
+        Some(Gesture::Motion { dx, dy })
+    }
+}
+
+enum Gesture {
+    Motion { dx: f64, dy: f64 },
+    Tap(u16),
+}
+
+fn abs_info(file: &File, axis: u16) -> io::Result<libc::input_absinfo> {
+    // SAFETY: input_absinfo is plain integers, so all zeroes is valid.
+    let mut info: libc::input_absinfo = unsafe { std::mem::zeroed() };
+    let request = libc::_IOR::<libc::input_absinfo>(b'E'.into(), 0x40 + u32::from(axis));
+    // SAFETY: the fd is live and EVIOCGABS writes at most this one struct.
+    if unsafe { libc::ioctl(file.as_raw_fd(), request, &mut info) } < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(info)
 }
 
 struct Device {
@@ -121,6 +292,7 @@ struct Device {
     group: String,
     escape: bool,
     buttons_only: bool,
+    touch: Option<Touch>,
 }
 
 fn evdev(path: &Path) -> io::Result<Option<Device>> {
@@ -169,11 +341,17 @@ fn evdev(path: &Path) -> io::Result<Option<Device>> {
     if unsafe { libc::ioctl(file.as_raw_fd(), request, &libc::CLOCK_MONOTONIC) } < 0 {
         return Err(io::Error::last_os_error());
     }
+    // Only a node that passed `clickpad` is buttons_only.
+    let touch = match (abs_info(&file, ABS_X), abs_info(&file, ABS_Y)) {
+        (Ok(x), Ok(y)) if buttons_only => Touch::new([x, y]),
+        _ => None,
+    };
     Ok(Some(Device {
         file,
         group: group.to_owned(),
         escape,
         buttons_only,
+        touch,
     }))
 }
 
@@ -218,10 +396,23 @@ impl Dedup {
     }
 }
 
+fn button(code: u16, pressed: bool) -> InputKind {
+    InputKind::Button {
+        button: match code {
+            BTN_LEFT => MouseButton::Left,
+            BTN_RIGHT => MouseButton::Right,
+            _ => MouseButton::Middle,
+        },
+        pressed,
+        on_overlay: false,
+    }
+}
+
 fn read_sample(
     mut reader: impl Read,
     buttons_only: bool,
     motion: &mut (f64, f64),
+    touch: Option<&mut Touch>,
 ) -> io::Result<Option<Sample>> {
     let mut bytes = [0; size_of::<libc::input_event>()];
     if reader.read(&mut bytes)? != bytes.len() {
@@ -247,19 +438,33 @@ fn read_sample(
         ));
     }
     let time = Duration::new(sec as u64, usec as u32 * 1000);
+    let sample = |code, kind| Sample {
+        time,
+        code,
+        event: InputEvent {
+            source: InputSource::Physical,
+            at,
+            server_time_ms: Some(time.as_millis() as u32),
+            kind,
+        },
+    };
+    if let Some(touch) = touch {
+        touch.record(ty, code, value);
+        if (ty, code) == (EV_SYN, SYN_REPORT) {
+            return Ok(touch.report(time).map(|gesture| match gesture {
+                Gesture::Motion { dx, dy } => sample(code, InputKind::Motion { dx, dy }),
+                Gesture::Tap(code) => {
+                    touch.release = Some(sample(code, button(code, false)));
+                    sample(code, button(code, true))
+                }
+            }));
+        }
+    }
     // linux/input-event-codes.h. Never pass through typed text or a trusted hit.
     let kind = match (ty, code, value) {
         (EV_SYN, SYN_DROPPED, _) => return Err(io::Error::other("evdev SYN_DROPPED")),
         (EV_KEY, _, 2) => return Ok(None), // kernel autorepeat
-        (EV_KEY, BTN_LEFT..=BTN_MIDDLE, 0 | 1) => InputKind::Button {
-            button: match code {
-                BTN_LEFT => MouseButton::Left,
-                BTN_RIGHT => MouseButton::Right,
-                _ => MouseButton::Middle,
-            },
-            pressed: value == 1,
-            on_overlay: false,
-        },
+        (EV_KEY, BTN_LEFT..=BTN_MIDDLE, 0 | 1) => button(code, value == 1),
         _ if buttons_only => return Ok(None),
         // Composite interfaces can also emit BTN_TOUCH and BTN_TOOL_*.
         (EV_KEY, BTN_TOUCH | 0x140..=0x148 | 0x14d..=0x14f, _) => return Ok(None),
@@ -289,16 +494,7 @@ fn read_sample(
         (EV_REL, 6 | 8, delta) => InputKind::Scroll { delta },
         _ => return Ok(None),
     };
-    Ok(Some(Sample {
-        time,
-        code,
-        event: InputEvent {
-            source: InputSource::Physical,
-            at,
-            server_time_ms: Some(time.as_millis() as u32),
-            kind,
-        },
-    }))
+    Ok(Some(sample(code, kind)))
 }
 
 fn register(file: File) -> io::Result<AsyncFd<File>> {
@@ -447,15 +643,20 @@ impl Monitor {
             self.active.insert(path, ino);
             self.feeds.push(
                 stream::try_unfold(
-                    (file, group, (0., 0.)),
-                    move |(file, group, mut motion)| async move {
-                        let sample = file
-                            .async_io(Interest::READABLE, |f| {
-                                read_sample(f, buttons_only, &mut motion)
-                            })
-                            .await?;
+                    (file, group, (0., 0.), device.touch),
+                    move |(file, group, mut motion, mut touch)| async move {
+                        let release = touch.as_mut().and_then(|touch| touch.release.take());
+                        let sample = match release {
+                            Some(release) => Some(release),
+                            None => {
+                                file.async_io(Interest::READABLE, |f| {
+                                    read_sample(f, buttons_only, &mut motion, touch.as_mut())
+                                })
+                                .await?
+                            }
+                        };
                         let item = (group.clone(), file.as_raw_fd(), sample);
-                        Ok(Some((item, (file, group, motion))))
+                        Ok(Some((item, (file, group, motion, touch))))
                     },
                 )
                 .boxed(),
@@ -586,7 +787,7 @@ mod tests {
     use super::*;
 
     fn read_event(reader: impl Read) -> io::Result<Option<Sample>> {
-        read_sample(reader, false, &mut (0., 0.))
+        read_sample(reader, false, &mut (0., 0.), None)
     }
 
     pub(super) fn record(us: u64, ty: u16, code: u16, value: i32) -> Vec<u8> {
@@ -720,12 +921,17 @@ mod tests {
             let mut motion = (0., 0.);
             for (code, delta) in [(0, -1), (1, 2)] {
                 assert!(
-                    read_sample(record(100, 2, code, delta).as_slice(), false, &mut motion)
-                        .unwrap()
-                        .is_none()
+                    read_sample(
+                        record(100, 2, code, delta).as_slice(),
+                        false,
+                        &mut motion,
+                        None
+                    )
+                    .unwrap()
+                    .is_none()
                 );
             }
-            let sample = read_sample(record(100, 0, 0, 0).as_slice(), false, &mut motion)
+            let sample = read_sample(record(100, 0, 0, 0).as_slice(), false, &mut motion, None)
                 .unwrap()
                 .unwrap();
             assert_eq!(sample.event.kind, InputKind::Motion { dx: -1., dy: 2. });
@@ -772,23 +978,240 @@ mod tests {
         assert_eq!(kind(0, 0, 0), None);
     }
 
+    /// 12 units per mm, so one unit is about 3.3 motion units.
+    pub(super) fn axis(value: i32) -> libc::input_absinfo {
+        libc::input_absinfo {
+            value,
+            minimum: 0,
+            maximum: 1500,
+            fuzz: 0,
+            flat: 0,
+            resolution: 12,
+        }
+    }
+
+    struct Pad {
+        touch: Touch,
+        ms: u64,
+    }
+
+    impl Pad {
+        fn new() -> Self {
+            let touch = Touch::new([axis(0), axis(0)]).unwrap();
+            let mut pad = Self { touch, ms: 1000 };
+            // Settle the unknown state at open with one finished contact.
+            assert_eq!(pad.frame(0, &[(EV_KEY, BTN_TOUCH, 0)]), []);
+            pad
+        }
+
+        /// One report, `ms` after the previous one.
+        fn frame(&mut self, ms: u64, records: &[(u16, u16, i32)]) -> Vec<InputKind> {
+            self.ms += ms;
+            let mut kinds = Vec::new();
+            for &(ty, code, value) in records.iter().chain(&[(EV_SYN, SYN_REPORT, 0)]) {
+                let bytes = record(self.ms * 1000, ty, code, value);
+                let mut motion = (0., 0.);
+                let sample =
+                    read_sample(bytes.as_slice(), true, &mut motion, Some(&mut self.touch));
+                kinds.extend(sample.unwrap().map(|s| s.event.kind));
+                kinds.extend(self.touch.release.take().map(|s| s.event.kind));
+            }
+            kinds
+        }
+
+        fn down(&mut self, x: i32, y: i32) -> Vec<InputKind> {
+            self.frame(
+                500,
+                &[
+                    (EV_KEY, BTN_TOUCH, 1),
+                    (EV_KEY, BTN_TOOL_FINGER, 1),
+                    (EV_ABS, ABS_X, x),
+                    (EV_ABS, ABS_Y, y),
+                ],
+            )
+        }
+
+        fn up(&mut self, ms: u64, tool: u16) -> Vec<InputKind> {
+            self.frame(ms, &[(EV_KEY, BTN_TOUCH, 0), (EV_KEY, tool, 0)])
+        }
+    }
+
+    fn more(tool: u16) -> [(u16, u16, i32); 2] {
+        [(EV_KEY, BTN_TOOL_FINGER, 0), (EV_KEY, tool, 1)]
+    }
+
+    /// Only one finger stays, and the single-touch axes move to it.
+    fn fewer(tool: u16) -> [(u16, u16, i32); 3] {
+        [
+            (EV_KEY, tool, 0),
+            (EV_KEY, BTN_TOOL_FINGER, 1),
+            (EV_ABS, ABS_X, 900),
+        ]
+    }
+
+    fn click(code: u16) -> Vec<InputKind> {
+        vec![button(code, true), button(code, false)]
+    }
+
+    fn travel(kinds: &[InputKind]) -> f64 {
+        let sum = kinds.iter().fold((0., 0.), |sum, kind| match kind {
+            InputKind::Motion { dx, dy } => (sum.0 + dx, sum.1 + dy),
+            other => panic!("unexpected {other:?}"),
+        });
+        f64::hypot(sum.0, sum.1)
+    }
+
     #[test]
-    fn pure_ev_abs_multitouch_touchpad_is_ignored() {
-        const EV_ABS: u16 = 3;
-        let mut bytes = Vec::new();
-        for (slot, x) in [(0, 120), (1, 360)] {
-            bytes.extend(record(100, EV_ABS, 0x2f, slot)); // ABS_MT_SLOT
-            bytes.extend(record(100, EV_ABS, 0x39, 10 + slot)); // ABS_MT_TRACKING_ID
-            bytes.extend(record(100, EV_ABS, 0x35, x)); // ABS_MT_POSITION_X
-            bytes.extend(record(100, EV_ABS, 0x36, 80)); // ABS_MT_POSITION_Y
+    fn finger_travel_is_motion_at_1000_units_per_inch() {
+        let mut pad = Pad::new();
+        // Landing far from the last contact is not travel.
+        assert_eq!(pad.down(900, 400), []);
+        let mut kinds = Vec::new();
+        for step in 1..=12 {
+            kinds.extend(pad.frame(20, &[(EV_ABS, ABS_X, 900 + step)]));
         }
-        // ABS_X and ABS_Y share their numeric codes with REL_X and REL_Y.
-        bytes.extend(record(100, EV_ABS, 0, 120));
-        bytes.extend(record(100, EV_ABS, 1, 80));
-        let mut input = bytes.as_slice();
-        while !input.is_empty() {
-            assert!(read_event(&mut input).unwrap().is_none());
+        assert_eq!(kinds.len(), 12);
+        assert!((travel(&kinds) - 1000. / 25.4).abs() < 1e-9); // 1 mm
+        let kinds = pad.frame(20, &[(EV_ABS, ABS_X, 900), (EV_ABS, ABS_Y, 412)]);
+        assert!((travel(&kinds) - 2f64.sqrt() * 1000. / 25.4).abs() < 1e-9);
+        // A finger at rest, a new position without contact, a long press.
+        assert_eq!(pad.frame(20, &[]), []);
+        assert_eq!(pad.up(20, BTN_TOOL_FINGER), []);
+        assert_eq!(pad.frame(20, &[(EV_ABS, ABS_X, 100)]), []);
+        assert_eq!(pad.down(100, 412), []);
+        assert_eq!(pad.up(181, BTN_TOOL_FINGER), []);
+    }
+
+    #[test]
+    fn a_changed_finger_count_never_jumps() {
+        let mut pad = Pad::new();
+        assert_eq!(pad.down(200, 200), []);
+        let second = [
+            (EV_KEY, BTN_TOOL_FINGER, 0),
+            (EV_KEY, BTN_TOOL_DOUBLETAP, 1),
+            (EV_ABS, ABS_X, 1200),
+        ];
+        assert_eq!(pad.frame(10, &second), []);
+        // Multitouch slots alone say nothing. The single-touch axes scroll.
+        assert_eq!(pad.frame(10, &[(EV_ABS, 0x2f, 1), (EV_ABS, 0x36, 80)]), []);
+        let scroll = pad.frame(10, &[(EV_ABS, ABS_Y, 212)]);
+        assert!((travel(&scroll) - 1000. / 25.4).abs() < 1e-9);
+        // The first finger lifts, and the axes move to the other one.
+        let lifted = [
+            (EV_KEY, BTN_TOOL_DOUBLETAP, 0),
+            (EV_KEY, BTN_TOOL_FINGER, 1),
+            (EV_ABS, ABS_X, 300),
+            (EV_ABS, ABS_Y, 700),
+        ];
+        assert_eq!(pad.frame(10, &lifted), []);
+        let rest = pad.frame(10, &[(EV_ABS, ABS_X, 312)]);
+        assert!((travel(&rest) - 1000. / 25.4).abs() < 1e-9);
+    }
+
+    #[test]
+    fn short_still_contacts_are_taps_of_one_to_three_fingers() {
+        let mut pad = Pad::new();
+        for (tool, tap) in [
+            (BTN_TOOL_FINGER, click(BTN_LEFT)),
+            (BTN_TOOL_DOUBLETAP, click(BTN_RIGHT)),
+            (BTN_TOOL_DOUBLETAP + 1, click(BTN_MIDDLE)),
+            (BTN_TOOL_QUADTAP, vec![]),
+            (BTN_TOOL_QUINTTAP, vec![]),
+        ] {
+            assert_eq!(pad.down(500, 500), []);
+            let mut kinds = Vec::new();
+            if tool != BTN_TOOL_FINGER {
+                // The fingers land and lift one after the other. Each one
+                // restarts the time limit, so the contact may last longer.
+                kinds.extend(pad.frame(50, &more(tool)));
+                kinds.extend(pad.frame(170, &fewer(tool)));
+            }
+            kinds.extend(pad.up(170, BTN_TOOL_FINGER));
+            assert_eq!(kinds, tap, "{tool:#x}");
         }
+        // Three fingers click even while the others stay. Two do not, and a
+        // hold ends every tap until another finger lands.
+        let three = BTN_TOOL_DOUBLETAP + 1;
+        for (tool, hold, rest, stay, tap) in [
+            (three, 180, 0, 400, click(BTN_MIDDLE)),
+            (three, 181, 0, 10, vec![]),
+            (BTN_TOOL_DOUBLETAP, 100, 0, 181, vec![]),
+            (BTN_TOOL_DOUBLETAP, 181, 0, 10, vec![]),
+            (BTN_TOOL_DOUBLETAP, 100, 400, 100, click(BTN_RIGHT)),
+        ] {
+            pad.down(500, 500);
+            let mut kinds = pad.frame(rest + 10, &more(tool));
+            kinds.extend(pad.frame(hold, &fewer(tool)));
+            kinds.extend(pad.up(stay, BTN_TOOL_FINGER));
+            assert_eq!(kinds, tap, "{tool:#x} {hold} {stay}");
+        }
+        // 1.25 mm is still a tap, 1.33 mm is not. Drift back does not undo it.
+        for (units, tap) in [(15, click(BTN_LEFT)), (16, vec![])] {
+            pad.down(500, 500);
+            assert_eq!(pad.frame(10, &[(EV_ABS, ABS_X, 500 + units)]).len(), 1);
+            assert_eq!(pad.frame(10, &[(EV_ABS, ABS_X, 500)]).len(), 1);
+            assert_eq!(pad.up(10, BTN_TOOL_FINGER), tap);
+        }
+    }
+
+    #[test]
+    fn a_physical_click_is_not_also_a_tap() {
+        let mut pad = Pad::new();
+        for held_across_lift in [false, true] {
+            pad.down(500, 500);
+            let press = pad.frame(20, &[(EV_KEY, BTN_LEFT, 1)]);
+            assert_eq!(press, [button(BTN_LEFT, true)]);
+            if held_across_lift {
+                assert_eq!(pad.up(20, BTN_TOOL_FINGER), []);
+                // A second finger lands while the button is still down.
+                pad.down(600, 500);
+            }
+            let release = pad.frame(20, &[(EV_KEY, BTN_LEFT, 0)]);
+            assert_eq!(release, [button(BTN_LEFT, false)]);
+            assert_eq!(pad.up(20, BTN_TOOL_FINGER), []);
+        }
+        pad.down(500, 500);
+        assert_eq!(pad.up(60, BTN_TOOL_FINGER), click(BTN_LEFT));
+    }
+
+    #[test]
+    fn a_finger_resting_at_open_moves_but_cannot_tap() {
+        let mut pad = Pad {
+            touch: Touch::new([axis(500), axis(500)]).unwrap(),
+            ms: 10,
+        };
+        assert_eq!(pad.frame(10, &[(EV_ABS, ABS_X, 501)]).len(), 1);
+        assert_eq!(pad.up(10, BTN_TOOL_FINGER), []);
+        // The same state without a finger must not swallow the first tap.
+        pad.touch = Touch::new([axis(500), axis(500)]).unwrap();
+        assert_eq!(pad.down(700, 500), []);
+        assert_eq!(pad.up(60, BTN_TOOL_FINGER), click(BTN_LEFT));
+    }
+
+    #[test]
+    fn a_pad_without_resolution_or_range_reports_only_buttons() {
+        let broken = |change: fn(&mut libc::input_absinfo)| {
+            let mut bad = axis(0);
+            change(&mut bad);
+            Touch::new([bad, axis(0)]).is_none() && Touch::new([axis(0), bad]).is_none()
+        };
+        assert!(broken(|a| a.resolution = 0));
+        assert!(broken(|a| a.resolution = -1));
+        assert!(broken(|a| a.maximum = 0));
+        let mut kinds = Vec::new();
+        for (ty, code, value) in [
+            (EV_KEY, BTN_TOUCH, 1),
+            (EV_ABS, ABS_X, 900),
+            (EV_SYN, SYN_REPORT, 0),
+            (EV_KEY, BTN_LEFT, 1),
+            (EV_KEY, BTN_TOUCH, 0),
+            (EV_SYN, SYN_REPORT, 0),
+        ] {
+            let bytes = record(100, ty, code, value);
+            let sample = read_sample(bytes.as_slice(), true, &mut (0., 0.), None).unwrap();
+            kinds.extend(sample.map(|s| s.event.kind));
+        }
+        assert_eq!(kinds, [button(BTN_LEFT, true)]);
     }
 
     #[test]
@@ -823,6 +1246,7 @@ mod tests {
                     group: "keyboard".into(),
                     escape: true,
                     buttons_only: false,
+                    touch: None,
                 }
             } else {
                 Device {
@@ -830,6 +1254,7 @@ mod tests {
                     group: "clickpad".into(),
                     escape: false,
                     buttons_only: true,
+                    touch: None,
                 }
             }))
         };

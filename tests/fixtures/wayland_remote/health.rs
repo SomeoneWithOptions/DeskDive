@@ -26,6 +26,7 @@ async fn live_requires_registered_escape_and_loss_precedes_the_error() {
             group: "test".into(),
             escape: true,
             buttons_only: false,
+            touch: None,
         }))
     };
     let mut input = monitor_in(dir.path(), open, health.clone());

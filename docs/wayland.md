@@ -77,6 +77,7 @@ On Linux without `ffmpeg` on `PATH`, `deskdive record start --json` returns `err
 
 - `[control] wayland_restore_token = true` (default `false`) stores only the ScreenCast selection token in private user storage so repeated captures can skip re-selecting the screen. Turning it off performs zero token file I/O. Restoring a selection grants zero input or approval authority.
 - `[control] wayland_monitor = true` (default `false`) enables opt-in read-only evdev monitoring for physical interruption detection and deduplication. Without verified hardware `/dev/input/event*` monitoring on a live native compositor, Wayland stays strictly capture-only.
+  - On a touchpad, finger movement counts like mouse movement, and a short tap with one to three fingers counts like a click. A finger that rests or drifts on the pad can also pause DeskDive, because there is no palm detection. A touchpad that does not report its physical resolution counts only when its button is pressed.
 - `[control] wayland_input = true` (default `false`) enables opt-in RemoteDesktop portal input experiments; hold-release and confirmation stay gated unless the compositor verifies both input injection and physical origin.
 
 ## KDE Plasma registration

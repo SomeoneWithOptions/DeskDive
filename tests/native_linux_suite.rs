@@ -1908,6 +1908,7 @@ mod physical {
             group: path.display().to_string(),
             escape: true,
             buttons_only: false,
+            touch: None,
         }))
     }
 
@@ -1957,7 +1958,7 @@ mod physical {
                 for value in [1, 2, 0] {
                     let bytes = tests::record(10, EV_KEY, code, value);
                     assert!(
-                        read_sample(&bytes[..], buttons_only, &mut motion)
+                        read_sample(&bytes[..], buttons_only, &mut motion, None)
                             .unwrap()
                             .is_none(),
                         "code {code:#x} value {value}"
@@ -1966,7 +1967,7 @@ mod physical {
             }
             let esc = tests::record(20, EV_KEY, KEY_ESC, 1);
             assert_eq!(
-                read_sample(&esc[..], buttons_only, &mut motion)
+                read_sample(&esc[..], buttons_only, &mut motion, None)
                     .unwrap()
                     .is_none(),
                 buttons_only
@@ -2116,6 +2117,279 @@ mod physical {
         })
         .await
         .unwrap();
+    }
+
+    #[tokio::test]
+    async fn i2c_clickpad_reports_swipes_and_both_halves_of_a_tap_in_order() {
+        let dir = tempfile::tempdir().unwrap();
+        let _keyboard = UnixListener::bind(dir.path().join("event0")).unwrap();
+        let pad = UnixListener::bind(dir.path().join("event1")).unwrap();
+        let mut input = monitor(dir.path(), |path| {
+            let mut device = socket_device(path)?.unwrap();
+            if path.ends_with("event1") {
+                device.escape = false;
+                device.buttons_only = true;
+                device.touch = Touch::new([tests::axis(0), tests::axis(0)]);
+            }
+            Ok(Some(device))
+        });
+        let kind = |event: Option<Result<InputEvent, DesktopError>>| event.unwrap().unwrap().kind;
+        timeout(Duration::from_secs(3), async {
+            let (mut feed, _) = pad.accept().await.unwrap();
+            for (us, ty, code, value) in [
+                (100_000, EV_KEY, BTN_TOUCH, 1),
+                (100_000, EV_ABS, ABS_X, 600),
+                (100_000, EV_SYN, SYN_REPORT, 0),
+                (110_000, EV_ABS, ABS_X, 1200),
+                (110_000, EV_SYN, SYN_REPORT, 0),
+                (120_000, EV_KEY, BTN_TOUCH, 0),
+                (120_000, EV_SYN, SYN_REPORT, 0),
+                (200_000, EV_KEY, BTN_TOUCH, 1),
+                (200_000, EV_SYN, SYN_REPORT, 0),
+                (260_000, EV_KEY, BTN_TOUCH, 0),
+                (260_000, EV_SYN, SYN_REPORT, 0),
+            ] {
+                feed.write_all(&tests::record(us, ty, code, value))
+                    .await
+                    .unwrap();
+            }
+            let InputKind::Motion { dx, dy } = kind(input.next().await) else {
+                panic!("the swipe was not motion")
+            };
+            assert!((dx - 50. * 1000. / 25.4).abs() < 1e-9 && dy == 0.);
+            for pressed in [true, false] {
+                let event = input.next().await.unwrap().unwrap();
+                assert_eq!(event.server_time_ms, Some(260));
+                assert_eq!(event.kind, button(BTN_LEFT, pressed));
+            }
+            feed.write_all(&tests::record(300_000, EV_SYN, SYN_DROPPED, 0))
+                .await
+                .unwrap();
+            assert!(input.next().await.unwrap().is_err());
+        })
+        .await
+        .unwrap();
+    }
+
+    /// One contact. The touch comes from a second reader of the pad that shares
+    /// no parsing with the monitor. The pause comes from the real Owner.
+    #[derive(Debug, Default)]
+    struct Trial {
+        ms: u128,
+        /// Extent on X and Y, in device units.
+        extent: [i32; 2],
+        clicks: Vec<MouseButton>,
+        /// The pad's own button went down, so this is not a tap.
+        button: bool,
+        /// Milliseconds since the touch, and the finger count from there on.
+        fingers: Vec<(u128, u16)>,
+        /// Milliseconds since the touch, and the input that did it.
+        paused: Option<(u128, InputKind)>,
+    }
+
+    async fn trial(raw: &AsyncFd<File>, input: &mut Events) -> Trial {
+        use deskdive::control::SessionState;
+        let io = std::sync::Arc::new(crate::support::Harness::default());
+        let control = io.start().await;
+        control.command("watch".into()).await.unwrap();
+        let mut trial = Trial::default();
+        let mut range = [(i32::MAX, i32::MIN); 2];
+        let mut start = None;
+        let mut deadline = Instant::now() + Duration::from_secs(120);
+        loop {
+            tokio::select! {
+                () = tokio::time::sleep_until(deadline) => break,
+                bytes = raw.async_io(Interest::READABLE, |mut file| {
+                    let mut bytes = [0; size_of::<libc::input_event>()];
+                    file.read_exact(&mut bytes).map(|()| bytes)
+                }) => {
+                    let bytes = bytes.unwrap();
+                    let [.., t0, t1, c0, c1, v0, v1, v2, v3] = bytes;
+                    let code = u16::from_ne_bytes([c0, c1]);
+                    let value = i32::from_ne_bytes([v0, v1, v2, v3]);
+                    match (u16::from_ne_bytes([t0, t1]), code, value) {
+                        (EV_KEY, BTN_TOUCH, 1) => start = Some(Instant::now()),
+                        (EV_KEY, BTN_TOUCH, 0) => {
+                            let Some(start) = start else { continue };
+                            trial.ms = Instant::now().duration_since(start).as_millis();
+                            // The monitor may lag a little behind this reader.
+                            deadline = Instant::now() + Duration::from_millis(150);
+                        }
+                        (EV_KEY, BTN_LEFT..=BTN_MIDDLE, 1) => trial.button = true,
+                        (EV_KEY, BTN_TOOL_FINGER | BTN_TOOL_DOUBLETAP..=BTN_TOOL_QUADTAP, 1) => {
+                            let at = start.map_or(0, |start| {
+                                Instant::now().duration_since(start).as_millis()
+                            });
+                            let count = match code {
+                                BTN_TOOL_FINGER => 1,
+                                _ => code - BTN_TOOL_DOUBLETAP + 2,
+                            };
+                            trial.fingers.push((at, count));
+                        }
+                        (EV_ABS, ABS_X | ABS_Y, _) => {
+                            let (low, high) = &mut range[usize::from(code)];
+                            (*low, *high) = (value.min(*low), value.max(*high));
+                        }
+                        _ => {}
+                    }
+                }
+                event = input.next() => {
+                    let event = event.unwrap().unwrap();
+                    if let InputKind::Button { button, pressed: true, .. } = event.kind {
+                        trial.clicks.push(button);
+                    }
+                    io.input.push(event.clone());
+                    let state = control.status().await.unwrap().state;
+                    if state == SessionState::Paused && trial.paused.is_none() {
+                        let after = start.map_or(0, |start| {
+                            Instant::now().duration_since(start).as_millis()
+                        });
+                        trial.paused = Some((after, event.kind));
+                    }
+                }
+            }
+        }
+        assert!(start.is_some(), "no touch for two minutes");
+        trial.extent = range.map(|(low, high)| high.saturating_sub(low).max(0));
+        trial
+    }
+
+    #[tokio::test]
+    async fn a_slow_swipe_or_a_tap_pauses_the_owner_and_a_still_finger_does_not() {
+        let dir = tempfile::tempdir().unwrap();
+        let _keyboard = UnixListener::bind(dir.path().join("event0")).unwrap();
+        let pad = UnixListener::bind(dir.path().join("event1")).unwrap();
+        let mut input = monitor(dir.path(), |path| {
+            let mut device = socket_device(path)?.unwrap();
+            if path.ends_with("event1") {
+                device.escape = false;
+                device.buttons_only = true;
+                device.touch = Touch::new([tests::axis(0), tests::axis(0)]);
+            }
+            Ok(Some(device))
+        });
+        let (mut feed, _) = pad.accept().await.unwrap();
+        let (mut mirror, raw) = tokio::net::UnixStream::pair().unwrap();
+        let raw = std::os::fd::OwnedFd::from(raw.into_std().unwrap());
+        let raw = register(raw.into()).unwrap();
+        // 12 units per mm. One unit every 40 ms is about 2 mm per second.
+        for (origin, steps, hold_ms, motion, clicks) in [
+            (300, 12, 40, true, vec![]),
+            (600, 0, 400, false, vec![]),
+            (600, 1, 400, false, vec![]), // sensor noise of one unit
+            (600, 0, 60, false, vec![MouseButton::Left]),
+        ] {
+            let mut us = u64::try_from(origin).unwrap() * 10_000_000 + steps * 1_000_000;
+            let mut frames = vec![vec![(EV_KEY, BTN_TOUCH, 1), (EV_ABS, ABS_X, origin)]];
+            for step in 1..=steps {
+                frames.push(vec![(EV_ABS, ABS_X, origin + step as i32)]);
+            }
+            frames.push(vec![(EV_KEY, BTN_TOUCH, 0)]);
+            let send = async {
+                for mut frame in frames {
+                    frame.push((EV_SYN, SYN_REPORT, 0));
+                    for (ty, code, value) in frame {
+                        let bytes = tests::record(us, ty, code, value);
+                        mirror.write_all(&bytes).await.unwrap();
+                        feed.write_all(&bytes).await.unwrap();
+                    }
+                    us += hold_ms * 1000;
+                }
+            };
+            let (trial, ()) = tokio::join!(trial(&raw, &mut input), send);
+            assert_eq!(trial.clicks, clicks, "{trial:?}");
+            assert_eq!(trial.extent, [steps as i32, 0]);
+            match trial.paused.as_ref().map(|(_, kind)| kind) {
+                Some(InputKind::Motion { .. }) => assert!(motion, "{trial:?}"),
+                Some(InputKind::Button { .. }) => assert!(!clicks.is_empty(), "{trial:?}"),
+                None => assert!(!motion && clicks.is_empty(), "{trial:?}"),
+                other => panic!("{other:?}"),
+            }
+        }
+    }
+
+    /// Needs a person at a touchpad and read access to `/dev/input`. Run agent
+    /// input elsewhere on the machine during the last part.
+    #[tokio::test(flavor = "multi_thread")]
+    #[ignore = "Hardware trial with a real touchpad"]
+    async fn live_touchpad_pauses_the_owner() {
+        let nodes = event_nodes(Path::new("/dev/input")).unwrap();
+        let pad = nodes
+            .into_keys()
+            .filter_map(|path| evdev(&path).unwrap())
+            .find(|device| device.touch.is_some())
+            .expect("no touchpad with a resolution");
+        let mm = pad.touch.as_ref().unwrap().scale.map(|s| s / UNITS_PER_MM);
+        println!(
+            "Touchpad: {:.1} x {:.1} units per mm",
+            1. / mm[0],
+            1. / mm[1]
+        );
+        let raw = register(pad.file).unwrap();
+        let mut input = WAYLAND_MONITOR.sync_scope(true, events);
+        let mut missed = 0;
+        let only = std::env::var("DESKDIVE_TRIAL").unwrap_or_default();
+        for (name, count) in [
+            ("SLOW swipes, one finger", 20),
+            ("FAST swipes, any fingers", 20),
+            ("TAPS with one finger", 10),
+            ("TAPS with two fingers", 5),
+            ("TAPS with three fingers", 5),
+        ] {
+            if !name.contains(&only) {
+                continue;
+            }
+            println!("\n=== {count} {name}. Lift for half a second in between. Wait...");
+            loop {
+                tokio::select! {
+                    () = tokio::time::sleep(Duration::from_secs(2)) => break,
+                    event = input.next() => drop(event.unwrap().unwrap()),
+                    read = raw.async_io(Interest::READABLE, |mut file| {
+                        file.read_exact(&mut [0; size_of::<libc::input_event>()])
+                    }) => read.unwrap(),
+                }
+            }
+            println!("Go.");
+            let (mut n, mut paused) = (0, 0);
+            while n < count {
+                let trial = trial(&raw, &mut input).await;
+                if trial.button && name.starts_with("TAPS") {
+                    println!("      that pressed the button down. Touch lightly. Not counted.");
+                    continue;
+                }
+                n += 1;
+                let moved = [0, 1].map(|i| f64::from(trial.extent[i]) * mm[i]);
+                let result = match &trial.paused {
+                    Some((after, kind)) => {
+                        paused += 1;
+                        let by = match kind {
+                            InputKind::Motion { .. } => "motion",
+                            InputKind::Button { .. } => "button",
+                            _ => "another device",
+                        };
+                        format!("paused after {after} ms by {by}")
+                    }
+                    None => "NOT PAUSED".into(),
+                };
+                println!(
+                    "{n:2}/{count} {result}, contact {} ms, {:.1} x {:.1} mm, clicks {:?}, fingers {:?}",
+                    trial.ms, moved[0], moved[1], trial.clicks, trial.fingers
+                );
+            }
+            println!("--- {paused} of {count} paused");
+            missed += count - paused;
+        }
+        println!("\n=== HANDS OFF everything for 2 minutes. Do not plug in or switch devices.");
+        while timeout(Duration::from_secs(3), input.next()).await.is_ok() {}
+        println!("Started. Agent input is running.");
+        let mut stray = 0;
+        let end = Instant::now() + Duration::from_secs(120);
+        while let Ok(event) = tokio::time::timeout_at(end, input.next()).await {
+            println!("physical event: {:?}", event.unwrap().unwrap().kind);
+            stray += 1;
+        }
+        println!("--- {stray} physical events in 2 minutes");
+        assert_eq!((missed, stray), (0, 0), "missed gestures, stray events");
     }
 
     #[tokio::test]
