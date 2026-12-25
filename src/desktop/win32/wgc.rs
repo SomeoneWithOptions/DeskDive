@@ -342,6 +342,33 @@ impl Drop for Wgc {
     }
 }
 
+// WinRT and driver callbacks can outlive Close and the final COM release.
+// Keep one loader reference per implementation for the process, never the
+// factory, device, frame pool or apartment. Resolve by address while the
+// caller owns the interface/library, without assuming a WinRT DLL name.
+fn retain_capture_module(once: &std::sync::OnceLock<()>, address: *const u16) -> Result<()> {
+    use windows_sys::Win32::System::LibraryLoader::{
+        GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, GetModuleHandleExW,
+    };
+
+    if once.get().is_none() {
+        let mut module = null_mut();
+        // SAFETY: FROM_ADDRESS treats the pointer as an address, not a string.
+        if unsafe {
+            GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, address, &mut module)
+        } == 0
+        {
+            return Err(Error::Invalid("Cannot retain Windows capture module"));
+        }
+        let reference = Library(module);
+        if once.set(()).is_ok() {
+            std::mem::forget(reference);
+        }
+        // Concurrent callers release their redundant reference via Drop.
+    }
+    Ok(())
+}
+
 impl Wgc {
     pub(crate) fn new(area: Rect) -> Result<Self> {
         let rt = WinRt::new()?;
@@ -349,6 +376,8 @@ impl Wgc {
             "Windows.Graphics.Capture.GraphicsCaptureItem",
             GUID::from_u128(0x3628e81b_3cac_4c60_b7f4_23ce0e0c3356),
         )?;
+        static CAPTURE: std::sync::OnceLock<()> = std::sync::OnceLock::new();
+        retain_capture_module(&CAPTURE, factory.v().for_monitor as *const u16)?;
         let monitor = unsafe {
             MonitorFromPoint(
                 POINT {
@@ -377,6 +406,8 @@ impl Wgc {
         ) -> i32;
         let d3d = Library::load(w!("d3d11.dll"))?;
         let create: CreateDevice = unsafe { d3d.symbol(c"D3D11CreateDevice")? };
+        static D3D11: std::sync::OnceLock<()> = std::sync::OnceLock::new();
+        retain_capture_module(&D3D11, create as *const u16)?;
         let wrap: Get = unsafe { d3d.symbol(c"CreateDirect3D11DeviceFromDXGIDevice")? };
         let mut immediate = null_mut();
         let device = Com::<Device>::new("D3D11CreateDevice", |out| unsafe {
@@ -907,3 +938,36 @@ const _: () = {
     assert!(size_of::<VideoDesc>() == 40);
     assert!(size_of::<TimeSpan>() == 8);
 };
+
+#[cfg(test)]
+#[test]
+#[ignore = "requires an interactive Windows desktop with DWM and WGC"]
+fn capture_modules_survive_repeated_session_teardown() {
+    use windows_sys::Win32::System::LibraryLoader::{
+        GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+        GetModuleHandleExW,
+    };
+
+    let area = super::enumerate_topology().unwrap().0[0].bounds;
+    for _ in 0..8 {
+        let capture = Wgc::new(area).unwrap();
+        let factory = capture
+            ._rt
+            .factory::<ItemFactory>(
+                "Windows.Graphics.Capture.GraphicsCaptureItem",
+                GUID::from_u128(0x3628e81b_3cac_4c60_b7f4_23ce0e0c3356),
+            )
+            .unwrap();
+        let address = factory.v().for_monitor as *const u16;
+        let d3d = capture._d3d.0;
+        drop(factory);
+        drop(capture);
+        let flags =
+            GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT;
+        for ptr in [address, d3d.cast_const().cast()] {
+            let mut module = null_mut();
+            // Probe the mapping without taking another loader reference.
+            assert_ne!(unsafe { GetModuleHandleExW(flags, ptr, &mut module) }, 0);
+        }
+    }
+}

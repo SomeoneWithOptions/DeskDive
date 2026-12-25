@@ -1139,6 +1139,14 @@ mod tests {
         })
         .or_else(|_| NativeOverlay::new())
         .unwrap();
+        // The native HUD uses the actual monitor, not the scene's 640x480 bounds.
+        // Make the detail overflow even on a tall display at 100% scaling.
+        let height = crate::desktop::win32::enumerate_monitors()
+            .unwrap()
+            .iter()
+            .map(|monitor| monitor.bounds.height)
+            .max()
+            .expect("the native HUD needs a display");
         let prompt = ReviewPrompt {
             review_id: 1,
             presentation_id: 81,
@@ -1147,7 +1155,7 @@ mod tests {
                 target: None,
                 application: None,
                 display: None,
-                effect: Some("long detail ".repeat(240)),
+                effect: Some("long detail ".repeat(height as usize / 2)),
             }),
             deadline: Instant::now() + Duration::from_secs(30),
         };

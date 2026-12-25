@@ -18,18 +18,69 @@ jobs:
     name: CI / fmt and installer
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      run_rust: ${{ steps.detect.outputs.run_rust }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Detect code vs docs-only changes
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          ZERO="0000000000000000000000000000000000000000"
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            BASE_SHA="$PR_BASE_SHA"
+          else
+            BASE_SHA="$PUSH_BEFORE_SHA"
+          fi
+          if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "$ZERO" ] || ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+            echo "run_rust=true" >> "$GITHUB_OUTPUT"
+            echo "Detect fallback: missing or invalid base SHA; running full Rust CI."
+            exit 0
+          fi
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            CHANGED=$(git diff --name-only --no-renames "${BASE_SHA}...HEAD")
+          else
+            CHANGED=$(git diff --name-only --no-renames "$BASE_SHA" HEAD)
+          fi
+          if [ -z "$CHANGED" ]; then
+            echo "run_rust=true" >> "$GITHUB_OUTPUT"
+            echo "Detect fallback: empty diff; running full Rust CI."
+            exit 0
+          fi
+          RUN_RUST=false
+          while IFS= read -r f; do
+            case "$f" in
+              README.md|README.zh-CN.md|llms.txt|SECURITY.md|CONTRIBUTING.md|GOVERNANCE.md|CODE_OF_CONDUCT.md|ACCESSIBILITY.md|NOTICE|THIRD_PARTY_LICENSES|LICENSE-MIT|LICENSE-APACHE|.github/PULL_REQUEST_TEMPLATE.md) ;;
+              docs/*|site/*|assets/*|skills/*|.github/ISSUE_TEMPLATE/*) ;;
+              *)
+                RUN_RUST=true
+                echo "Non-docs path changed: $f"
+                break
+                ;;
+            esac
+          done <<< "$CHANGED"
+          echo "run_rust=$RUN_RUST" >> "$GITHUB_OUTPUT"
+          echo "Detected run_rust=$RUN_RUST"
       - uses: dtolnay/rust-toolchain@4c1076c8ca0c844a9e464ff36e47574445b0b40a # 1.101.0
+        if: steps.detect.outputs.run_rust == 'true'
         with:
           components: rustfmt
-      - run: cargo fmt --all --check
-      - run: sh -n scripts/install.sh
+      - if: steps.detect.outputs.run_rust == 'true'
+        run: cargo fmt --all --check
+      - if: steps.detect.outputs.run_rust == 'true'
+        run: sh -n scripts/install.sh
 
   linux:
     name: CI / Linux
+    needs: [fmt-and-installer]
+    if: needs.fmt-and-installer.outputs.run_rust == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -74,6 +125,8 @@ jobs:
 
   macos:
     name: CI / macOS
+    needs: [fmt-and-installer]
+    if: needs.fmt-and-installer.outputs.run_rust == 'true'
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -95,6 +148,8 @@ jobs:
 
   windows:
     name: CI / Windows
+    needs: [fmt-and-installer]
+    if: needs.fmt-and-installer.outputs.run_rust == 'true'
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
