@@ -45,6 +45,8 @@
   <a href="../../docs/configuration.md"><img alt="Gemini" src="https://img.shields.io/badge/Gemini-1F242D?style=flat-square&amp;logo=googlegemini&amp;logoColor=white"></a>
 </p>
 
+<p><sub><strong>Sitio oficial y descargas:</strong> <a href="https://deskdive.dev/">deskdive.dev</a> y <a href="https://github.com/lymvista/DeskDive/releases">GitHub Releases</a>.</sub></p>
+
 <img alt="DeskDive controlando Google Chrome y Excalidraw con exclusión de HUD, Confirm local y parada inmediata" src="../../assets/deskdive-demo.gif" width="880">
 
 <sub>Ejecución real en X11: el HUD se excluye de las capturas, el reinicio espera en <code>Confirm action?</code>, Stop en <code>10.74 ms</code>, Cancel en <code>15.89 ms</code>.</sub>
@@ -72,7 +74,7 @@ Read https://raw.githubusercontent.com/lymvista/DeskDive/main/skills/deskdive/SK
 ```sh
 # Linux o macOS (los binarios de Linux incluyen soporte Wayland)
 curl -fsSL https://deskdive.dev/install.sh | sh
-# Desde el código (v0.5.0, Rust 1.89+; añade --features wayland en Linux)
+# Desde el código (v0.5.1, Rust 1.89+; añade --features wayland en Linux)
 cargo install --locked --git https://github.com/lymvista/DeskDive
 ```
 
@@ -89,17 +91,17 @@ deskdive doctor --json
 ```
 
 <details>
-<summary>Descargas directas v0.5.0, verificación SHA256SUMS y notas por sistema</summary>
+<summary>Descargas directas v0.5.1, verificación SHA256SUMS y notas por sistema</summary>
 
 | Plataforma | Archivo (`SHA256SUMS` junto) | Target triple |
 | --- | --- | --- |
-| Windows x64 | [`deskdive-x86_64-pc-windows-msvc.zip`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/deskdive-x86_64-pc-windows-msvc.zip) | `x86_64-pc-windows-msvc` |
-| macOS Apple Silicon | [`deskdive-aarch64-apple-darwin.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/deskdive-aarch64-apple-darwin.tar.gz) | `aarch64-apple-darwin` |
-| macOS Intel | [`deskdive-x86_64-apple-darwin.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/deskdive-x86_64-apple-darwin.tar.gz) | `x86_64-apple-darwin` |
-| Linux x86_64 | [`deskdive-x86_64-unknown-linux-gnu.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/deskdive-x86_64-unknown-linux-gnu.tar.gz) | `x86_64-unknown-linux-gnu` |
-| Linux ARM64 | [`deskdive-aarch64-unknown-linux-gnu.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/deskdive-aarch64-unknown-linux-gnu.tar.gz) | `aarch64-unknown-linux-gnu` |
+| Windows x64 | [`deskdive-x86_64-pc-windows-msvc.zip`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/deskdive-x86_64-pc-windows-msvc.zip) | `x86_64-pc-windows-msvc` |
+| macOS Apple Silicon | [`deskdive-aarch64-apple-darwin.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/deskdive-aarch64-apple-darwin.tar.gz) | `aarch64-apple-darwin` |
+| macOS Intel | [`deskdive-x86_64-apple-darwin.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/deskdive-x86_64-apple-darwin.tar.gz) | `x86_64-apple-darwin` |
+| Linux x86_64 | [`deskdive-x86_64-unknown-linux-gnu.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/deskdive-x86_64-unknown-linux-gnu.tar.gz) | `x86_64-unknown-linux-gnu` |
+| Linux ARM64 | [`deskdive-aarch64-unknown-linux-gnu.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/deskdive-aarch64-unknown-linux-gnu.tar.gz) | `aarch64-unknown-linux-gnu` |
 
-- **Windows**: Mientras concluye la firma de producción, los binarios salen de GitHub Actions con verificación [`SHA256SUMS`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/SHA256SUMS)
+- **Windows**: Mientras concluye la firma de producción, los binarios salen de GitHub Actions con verificación [`SHA256SUMS`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/SHA256SUMS)
 - **macOS**: Sin firma ni notarización aún. Ejecuta `xattr -d com.apple.quarantine "$(command -v deskdive)"` tras comprobar el hash y concede Grabación de pantalla y Accesibilidad. [docs/macos.md](../../docs/macos.md)
 - **Linux X11 / Wayland**: Incluye `--features wayland` sobre `GLIBC 2.39` (Ubuntu 24.04). En KDE Plasma ejecuta `deskdive register` una vez. [docs/wayland.md](../../docs/wayland.md)
 - Las descargas oficiales solo están en GitHub Releases y `deskdive.dev`. Estado de firma: [SECURITY.md](../../SECURITY.md#current-signing-and-audit-status)
@@ -112,7 +114,7 @@ deskdive doctor --json
 
 1. **Dar herramientas de escritorio a tu agente vía MCP**: `deskdive connect claude-code` (y `codex`, `opencode`, `cursor`, `antigravity`, `github-copilot`; 6 herramientas, `workflow_v1` hasta 12 pasos).
 2. **Lanzar un agente en primer plano**: `agent_shell` ofrece 14 presets más `custom` (cada CLI conserva su sesión; `dsh` no tiene `connect dsh`; `cline` exige `desktop = "off"`).
-3. **Ejecutar en local con Ollama**: apunta `brain` a `http://127.0.0.1:11434` con `motor`/`verify` locales (`deskdive.dev/local-first/`).
+3. **Ejecutar en local con Ollama**: apunta `brain` a `http://127.0.0.1:11434`, fija `max_session_micro_usd = 0` para bloquear llamadas en la nube de pago y conserva `motor`/`verify` locales ([modo local](https://deskdive.dev/local-first/) · [topes de coste](https://deskdive.dev/skydive-cost-math/)).
 4. **Voz en vivo, anotaciones o modo Guide**: resalta elementos en pantalla sin hacer clic hasta cambiar de modo.
 
 | Modo / política | Comportamiento | Límite |

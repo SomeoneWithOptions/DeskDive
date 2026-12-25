@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>OpenAI Skydive Cost Math vs Layered Local OS Checks | DeskDive</title>
-  <meta name="description" content="Subscription quota math for OpenAI Skydive Fastest mode compared against splitting 2.3 us OS verification from swappable model inference in DeskDive.">
+  <meta name="description" content="Subscription quota math for OpenAI Skydive Fastest mode compared against splitting 2.3 us OS verification, transparent BYOM cost tiers, and max_session_micro_usd session budget caps in DeskDive.">
   <link rel="canonical" href="https://deskdive.dev/skydive-cost-math/">
   <link rel="icon" type="image/png" href="../assets/favicon.png">
   <link rel="alternate" type="text/plain" href="https://deskdive.dev/llms.txt" title="DeskDive LLM Context">
@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="../assets/fonts/fonts.css">
   <link rel="stylesheet" href="../styles.css">
   <meta property="og:title" content="OpenAI Skydive Cost Math vs Layered Local OS Checks | DeskDive">
-  <meta property="og:description" content="Subscription quota math for OpenAI Skydive Fastest mode compared against splitting 2.3 us OS verification from swappable model inference in DeskDive.">
+  <meta property="og:description" content="Subscription quota math for OpenAI Skydive Fastest mode compared against splitting 2.3 us OS verification, transparent BYOM cost tiers, and max_session_micro_usd session budget caps in DeskDive.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://deskdive.dev/skydive-cost-math/">
   <meta property="og:image" content="https://deskdive.dev/assets/skydive-cost-math-cover.png">
@@ -20,7 +20,7 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="OpenAI Skydive Cost Math vs Layered Local OS Checks | DeskDive">
-  <meta name="twitter:description" content="Subscription quota math for OpenAI Skydive Fastest mode compared against splitting 2.3 us OS verification from swappable model inference in DeskDive.">
+  <meta name="twitter:description" content="Subscription quota math for OpenAI Skydive Fastest mode compared against splitting 2.3 us OS verification, transparent BYOM cost tiers, and max_session_micro_usd session budget caps in DeskDive.">
   <meta name="twitter:image" content="https://deskdive.dev/assets/skydive-cost-math-cover.png">
   <script type="application/ld+json">
 {
@@ -29,9 +29,9 @@
     {
       "@type": "Article",
       "headline": "OpenAI Skydive Cost Math vs Layered Local OS Checks",
-      "description": "How separating OS state checks from continuous multimodal streaming cuts idle token burn.",
+      "description": "How separating OS state checks from continuous multimodal streaming cuts idle token burn, plus three transparent BYOM cost tiers and max_session_micro_usd caps.",
       "datePublished": "2026-12-16",
-      "dateModified": "2026-12-25",
+      "dateModified": "2026-12-26",
       "mainEntityOfPage": "https://deskdive.dev/skydive-cost-math/",
       "image": "https://deskdive.dev/assets/skydive-cost-math-cover.png",
       "author": {
@@ -41,7 +41,10 @@
       "publisher": {
         "@type": "Organization",
         "name": "DeskDive",
-        "url": "https://deskdive.dev/"
+        "url": "https://deskdive.dev/",
+        "sameAs": [
+          "https://github.com/lymvista/DeskDive"
+        ]
       }
     },
     {
@@ -78,6 +81,10 @@
       </nav>
     </div>
   </header>
+
+  <div role="note" style="background:rgba(217,78,40,.08);border-bottom:1px solid rgba(217,78,40,.22);padding:7px 16px;font-size:13px;line-height:1.45;text-align:center">
+    <div class="wrap">Official site: <a href="https://deskdive.dev/">deskdive.dev</a> · <a href="https://github.com/lymvista/DeskDive/releases">github.com/lymvista/DeskDive/releases</a> · <a href="https://deskdive.dev/verify-downloads/">Verify SHA256SUMS</a></div>
+  </div>
 
   <main>
     <section class="page-hero">
@@ -119,9 +126,65 @@
           <h3>What failed in our tests</h3>
           <p>First, <strong>OS queries are blind inside custom Canvas and WebGL apps</strong>. X11 metadata tells you whether Chrome has focus in 2.3 microseconds, not whether a stroke landed on the canvas, so DeskDive escalates on demand to <code>VLX-Decide-1.0-2B</code> (~404 ms warm RTT, 12/12 accuracy) instead of polling every step.</p>
           <p>Second, <strong>small local click grounding is not a drop-in default yet</strong>. In our test, <code>Qwen/Qwen3.5-4B</code> led marker calibration yet missed all four native dialog controls, so DeskDive defaults to direct planner coordinates paired with OS checks and keeps local grounding opt-in.</p>
+        </div>
+        <div class="article-section">
+          <h2>Three transparent BYOM cost tiers</h2>
+          <p>Because DeskDive does not bundle a subscription or hosted control plane, your inference bill follows whichever provider you route to each role.</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Tier</th><th>Typical setup</th><th>Billing basis</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>1. Zero-cost local</strong></td><td>Loopback Ollama, vLLM, or llama.cpp (<code>127.0.0.1</code>, <code>::1</code>, <code>localhost</code>)</td><td>USD 0 model billing. Lock <code>max_session_micro_usd = 0</code> so even a misconfigured cloud route cannot send a metered request.</td></tr>
+                <tr><td><strong>2. Metered cloud BYOM</strong></td><td>HTTP planners with local <code>verify = "os"</code> (<code>2.3 us</code>, 0 tokens) and direct OS actions</td><td>Only planning and escalation turns call the API. Estimate from your provider's published rates: <code>session_cost = model_calls * (avg_input_tokens * input_rate + avg_output_tokens * output_rate)</code>.</td></tr>
+                <tr><td><strong>3. Realtime voice and vision</strong></td><td>Continuous audio and screen streaming (adaptive <code>frame_pacer</code> defaults to 15 FPS; HTTP image detail defaults to <code>auto</code>)</td><td>Frame cadence and resolution scale image token volume quickly. Pair realtime routes with a strict per-session spend cap.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="article-section">
+          <h2>Hard session budget fuse (<code>max_session_micro_usd</code>)</h2>
+          <p>Set <code>max_session_micro_usd</code> under <code>[control]</code> in <code>deskdive.toml</code> (in micro-USD, where <code>1_000_000</code> equals USD 1.00). Setting <code>0</code> allows free local routes only and blocks metered or unpriced cloud calls. Setting a positive cap blocks new billable requests once the session estimate reaches the limit.</p>
+          <pre><code>[control]
+# 0 = free local routes only (blocks metered and unpriced cloud calls)
+max_session_micro_usd = 0
+
+# Example hard cap: 500_000 micro-USD = USD 0.50 per session
+# max_session_micro_usd = 500_000</code></pre>
+          <p><strong>Honest limits:</strong> an already in-flight provider request may finish above the estimate before the next gate triggers. When driving DeskDive over stdio MCP, the external MCP host bills its own model loop separately, so stop DeskDive and cancel the host job separately.</p>
+        </div>
+        <div class="article-section" id="byom-calculator" data-cost-calc>
+          <h2>Interactive BYOM budget calculator and TOML generator</h2>
+          <p>Enter your provider's published rates (USD per 1M tokens) and expected session shape. Calculation runs entirely in your browser with zero external requests, and excludes local electricity or hardware depreciation.</p>
+          <div class="cost-calc-presets" role="group" aria-label="Example rate presets">
+            <button class="btn btn-secondary cost-preset-btn" type="button" data-preset="local">USD 0 local only</button>
+            <button class="btn btn-secondary cost-preset-btn" type="button" data-preset="planner">Sample planner ($0.28 / $0.42)</button>
+            <button class="btn btn-secondary cost-preset-btn" type="button" data-preset="heavy">Heavy vision ($1.50 / $6.00)</button>
+          </div>
+          <div class="cost-calc-grid">
+            <label class="cost-calc-field"><span>Input rate (USD / 1M tokens)</span><input type="number" step="0.01" min="0" value="0.28" data-calc="inRate"></label>
+            <label class="cost-calc-field"><span>Output rate (USD / 1M tokens)</span><input type="number" step="0.01" min="0" value="0.42" data-calc="outRate"></label>
+            <label class="cost-calc-field"><span>Avg input tokens / call</span><input type="number" step="100" min="0" value="2000" data-calc="inTok"></label>
+            <label class="cost-calc-field"><span>Avg output tokens / call</span><input type="number" step="50" min="0" value="350" data-calc="outTok"></label>
+            <label class="cost-calc-field"><span>Model calls / session</span><input type="number" step="1" min="1" value="30" data-calc="calls"></label>
+            <label class="cost-calc-field"><span>Sessions / month</span><input type="number" step="1" min="1" value="40" data-calc="sessions"></label>
+          </div>
+          <div class="cost-calc-out">
+            <div><span class="cost-calc-label">Estimated session cost</span><strong data-out="session">$0.0212</strong></div>
+            <div><span class="cost-calc-label">Estimated monthly cost</span><strong data-out="monthly">$0.85</strong></div>
+            <div><span class="cost-calc-label">Recommended <code>max_session_micro_usd</code> (2x buffer)</span><strong data-out="cap">42,420</strong></div>
+          </div>
+          <div class="code-panel">
+            <div class="code-panel-head"><span>Generated deskdive.toml cap snippet</span><button class="copy-btn" type="button" data-copy-target="calc-toml-out">Copy</button></div>
+            <pre id="calc-toml-out"><code data-out="toml">[control]
+max_session_micro_usd = 42420</code></pre>
+          </div>
+          <p class="cost-calc-note">Presets are illustrative only; verify current pricing directly on your provider's pricing page. Setting <code>max_session_micro_usd = 0</code> blocks metered and unpriced cloud calls. An in-flight request can exceed the estimate before the next gate triggers, and external MCP hosts bill separately.</p>
           <div class="cta-strip">
             <a class="btn btn-primary" href="../inside-deskdive/">See full benchmarks</a>
             <a class="btn btn-secondary" href="../openai-skydive-alternative/">Compare vs Skydive</a>
+            <a class="btn btn-secondary" href="../local-first/">Local and DeepSeek recipes</a>
           </div>
         </div>
       </div>
@@ -138,6 +201,8 @@
           <a href="../inside-deskdive/">Inside DeskDive</a>
           <a href="../linux/">Linux</a>
           <a href="../windows/">Windows</a>
+          <a href="../macos/">macOS</a>
+          <a href="../verify-downloads/">Verify Downloads</a>
           <a href="../media-kit/">Media Kit</a>
           <a href="../llms.txt">llms.txt</a>
           <a href="../llms-full.txt">llms-full.txt</a>
@@ -147,6 +212,7 @@
         </div>
         <span>MIT OR Apache-2.0 · 2026</span>
       </div>
+      <p style="margin:0;font-size:12px;color:var(--muted,inherit);opacity:.88">Official site: <a href="https://deskdive.dev/">deskdive.dev</a> · <a href="https://github.com/lymvista/DeskDive">github.com/lymvista/DeskDive</a></p>
       <div class="footer-langs" aria-label="Languages">
         <a href="../">English</a>
         <a href="../zh/">简体中文</a>

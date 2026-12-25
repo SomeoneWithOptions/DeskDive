@@ -17,6 +17,18 @@ All platforms share a single **`<= 21 MiB` (`22,020,096 B`)** unpacked stripped 
 
 Official CI-only targets (`aarch64-unknown-linux-gnu`, `x86_64-apple-darwin`, `x86_64-pc-windows-msvc`) are enforced against the same `22,020,096 B` unpacked ceiling in Release CI before artifact publication.
 
+### Official `v0.5.1` Release artifacts (commit `9a5fb901`)
+
+| Target | Archive | Archive Bytes | Unpacked Bytes | Unpacked MiB | Headroom Below `21 MiB` |
+| --- | --- | ---: | ---: | ---: | ---: |
+| **Windows x64** (`x86_64-pc-windows-msvc`) | `deskdive-x86_64-pc-windows-msvc.zip` | `8,096,481` | `19,671,040` | `18.760` | `2,349,056` (`2.240 MiB`) |
+| **Linux x86_64** (`--features wayland`) | `deskdive-x86_64-unknown-linux-gnu.tar.gz` | `8,473,368` | `18,736,048` | `17.868` | `3,284,048` (`3.132 MiB`) |
+| **Linux ARM64** (`--features wayland`) | `deskdive-aarch64-unknown-linux-gnu.tar.gz` | `7,962,062` | `16,785,912` | `16.008` | `5,234,184` (`4.992 MiB`) |
+| **macOS Intel** (`x86_64-apple-darwin`) | `deskdive-x86_64-apple-darwin.tar.gz` | `7,522,847` | `16,177,272` | `15.428` | `5,842,824` (`5.572 MiB`) |
+| **macOS Apple Silicon** (`aarch64-apple-darwin`) | `deskdive-aarch64-apple-darwin.tar.gz` | `7,054,843` | `15,055,504` | `14.358` | `6,964,592` (`6.642 MiB`) |
+
+`SHA256SUMS` (`522 B`) verifies all five archives on `https://github.com/lymvista/DeskDive/releases/tag/v0.5.1`. Windows and Linux archives were built by GitHub Actions run `51810157336`; macOS archives were built natively on Apple Silicon (`MACOSX_DEPLOYMENT_TARGET=11.0`, `rustc 1.100.1`) due to hosted macOS runner capacity constraints. Windows `x86_64-pc-windows-msvc` PE metadata verified as `DeskDive / deskdive.exe / 0.5.1.0`.
+
 ### Official `v0.5.0` Release artifacts (GitHub Actions run `51790473863`, commit `fd314687`)
 
 | Target | Archive | Archive Bytes | Unpacked Bytes | Unpacked MiB | Headroom Below `21 MiB` |

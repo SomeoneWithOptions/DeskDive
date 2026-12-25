@@ -3,24 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DeskDive for Windows | Native Win32 Desktop Control</title>
-  <meta name="description" content="Single 14.4 MiB Rust binary for Windows 10 and 11 with Named Pipe IPC, native Win32 DACLs, Job Object UIA helper, and SignPath signing status.">
+  <title>OpenAI Skydive Alternative for Windows 10 and 11 (Native Rust) | DeskDive</title>
+  <meta name="description" content="Native Rust desktop control for Windows 10 and 11 under the 21 MiB ceiling with Named Pipe IPC, Win32 DACLs, WGC teardown fix, UIA isolation, and SHA256 verification.">
   <link rel="canonical" href="https://deskdive.dev/windows/">
   <link rel="icon" type="image/png" href="../assets/favicon.png">
   <link rel="alternate" type="text/plain" href="https://deskdive.dev/llms.txt" title="DeskDive LLM Context">
   <link rel="alternate" type="text/plain" href="https://deskdive.dev/llms-full.txt" title="DeskDive Full LLM Context">
   <link rel="stylesheet" href="../assets/fonts/fonts.css">
   <link rel="stylesheet" href="../styles.css">
-  <meta property="og:title" content="DeskDive for Windows | Native Win32 Desktop Control">
-  <meta property="og:description" content="Single 14.4 MiB Rust binary for Windows 10 and 11 with Named Pipe IPC, native Win32 DACLs, Job Object UIA helper, and SignPath signing status.">
+  <meta property="og:title" content="OpenAI Skydive Alternative for Windows 10 and 11 (Native Rust) | DeskDive">
+  <meta property="og:description" content="Native Rust desktop control for Windows 10 and 11 under the 21 MiB ceiling with Named Pipe IPC, Win32 DACLs, WGC teardown fix, UIA isolation, and SHA256 verification.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://deskdive.dev/windows/">
   <meta property="og:image" content="https://deskdive.dev/assets/og.png">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="DeskDive for Windows | Native Win32 Desktop Control">
-  <meta name="twitter:description" content="Single 14.4 MiB Rust binary for Windows 10 and 11 with Named Pipe IPC, native Win32 DACLs, Job Object UIA helper, and SignPath signing status.">
+  <meta name="twitter:title" content="OpenAI Skydive Alternative for Windows 10 and 11 (Native Rust) | DeskDive">
+  <meta name="twitter:description" content="Native Rust desktop control for Windows 10 and 11 under the 21 MiB ceiling with Named Pipe IPC, Win32 DACLs, WGC teardown fix, UIA isolation, and SHA256 verification.">
   <meta name="twitter:image" content="https://deskdive.dev/assets/og.png">
   <script type="application/ld+json">
 {
@@ -28,10 +28,10 @@
   "@graph": [
     {
       "@type": "Article",
-      "headline": "DeskDive on Windows 10 and 11",
-      "description": "Native Win32 architecture, privacy DACLs, UIA isolation, and current Windows signing status.",
-      "datePublished": "2026-12-25",
-      "dateModified": "2026-12-25",
+      "headline": "OpenAI Skydive Alternative for Windows 10 and 11 (Native Rust)",
+      "description": "Native Win32 architecture, v0.5.1 WGC fix, privacy DACLs, UIA isolation, and Windows signing status.",
+      "datePublished": "2026-12-26",
+      "dateModified": "2026-12-26",
       "mainEntityOfPage": "https://deskdive.dev/windows/",
       "image": "https://deskdive.dev/assets/og.png",
       "author": {
@@ -41,7 +41,10 @@
       "publisher": {
         "@type": "Organization",
         "name": "DeskDive",
-        "url": "https://deskdive.dev/"
+        "url": "https://deskdive.dev/",
+        "sameAs": [
+          "https://github.com/lymvista/DeskDive"
+        ]
       }
     },
     {
@@ -56,7 +59,7 @@
         {
           "@type": "ListItem",
           "position": 2,
-          "name": "DeskDive on Windows 10 and 11",
+          "name": "OpenAI Skydive Alternative for Windows 10 and 11 (Native Rust)",
           "item": "https://deskdive.dev/windows/"
         }
       ]
@@ -79,39 +82,48 @@
     </div>
   </header>
 
+  <div role="note" style="background:rgba(217,78,40,.08);border-bottom:1px solid rgba(217,78,40,.22);padding:7px 16px;font-size:13px;line-height:1.45;text-align:center">
+    <div class="wrap">Official site: <a href="https://deskdive.dev/">deskdive.dev</a> · <a href="https://github.com/lymvista/DeskDive/releases">github.com/lymvista/DeskDive/releases</a> · <a href="https://deskdive.dev/verify-downloads/">Verify SHA256SUMS</a></div>
+  </div>
+
   <main>
     <section class="page-hero">
       <div class="wrap">
         <div class="breadcrumb"><a href="../">DeskDive</a> / Windows</div>
-        <h1 class="page-title">DeskDive on Windows 10 and 11</h1>
-        <p class="page-lead">Native Win32 control in a single 14.4 MiB stripped binary with SID-locked Named Pipe IPC, suspended Job Object UIA helper isolation, and native DACL private storage (no PowerShell).</p>
+        <h1 class="page-title">OpenAI Skydive alternative for Windows 10 and 11</h1>
+        <p class="page-lead">Native Win32 desktop control in a single stripped Rust binary under the 21 MiB ceiling, with SID-locked Named Pipe IPC, suspended Job Object UIA helper isolation, and native DACL private storage (no PowerShell).</p>
       </div>
     </section>
 
     <section class="article-body">
       <div class="wrap">
         <div class="article-section">
-          <h2>Install on Windows (x64)</h2>
+          <h2>Install and verify on Windows (x64)</h2>
           <div class="code-panel">
             <div class="code-panel-head"><span>PowerShell installer (verifies SHA256SUMS)</span><button class="copy-btn" type="button" data-copy-target="win-cmd">Copy</button></div>
-            <pre id="win-cmd"><code>irm https://deskdive.dev/install.ps1 | iex</code></pre>
+            <pre id="win-cmd"><code>irm https://deskdive.dev/install.ps1 | iex
+deskdive doctor --json
+deskdive self-check</code></pre>
           </div>
+          <p>In official release <code>v0.5.1</code>, the Windows MSVC archive (<code>deskdive-x86_64-pc-windows-msvc.zip</code>) measures <code>8,096,481 B</code> compressed and <strong>18.760 MiB</strong> (<code>19,671,040 B</code>) unpacked, within the <code>&lt;= 21 MiB</code> ceiling (PE version <code>0.5.1.0</code>). For manual <code>Get-FileHash</code> checks and mismatch recovery, see <a href="../verify-downloads/">Official Downloads &amp; Verification</a>.</p>
           <div class="callout">
             <strong>Code signing status</strong>
-            <p>Release signing integration via SignPath Foundation is configured in GitHub Actions. The Windows release signing certificate is completing issuance via SignPath Foundation (Beat 1 ships GitHub Actions builds verified via SHA256SUMS). Until issued, SmartScreen may warn on unsigned archives; verify every download against the release <code>SHA256SUMS</code>.</p>
+            <p>Release signing integration via SignPath Foundation is configured in GitHub Actions while the Windows certificate completes issuance. Until issued, SmartScreen may warn on unsigned archives; verify every download against the release <code>SHA256SUMS</code>.</p>
           </div>
         </div>
 
         <div class="article-section">
-          <h2>Windows-specific engineering boundaries</h2>
+          <h2>Windows capture backends, fixes, and boundaries</h2>
           <ul>
+            <li><strong>WGC teardown fix (<code>v0.5.1</code>):</strong> Retains one process-lifetime loader reference for the Windows Graphics Capture factory module and <code>d3d11.dll</code> so real-GPU Windows 10 and Windows 11 teardown no longer hits <code>0xC0000005</code> in <code>d3d11.dll_unloaded</code>.</li>
+            <li><strong>Display affinity fallback:</strong> Supported single displays use Windows Graphics Capture (WGC). When <code>GetWindowDisplayAffinity</code> returns <code>0</code> (common on virtual basic display adapters), DeskDive uses GDI fallback and hides all HUD layers during capture rather than sharing unexcluded UI.</li>
             <li><strong>Native Win32 private storage:</strong> Credentials, logs, memory, and local ledgers use protected current-user DACLs via Win32 APIs directly, without spawning <code>powershell.exe</code>, and reject reparse points in metadata and opened handles.</li>
             <li><strong>Out-of-process UIA helper:</strong> Semantic snapshots run in <code>deskdive.exe --deskdive-uia-helper</code> inside a suspended Job Object (<code>KILL_ON_JOB_CLOSE</code>), measuring 69-73 ms end-to-end and 11.57 MiB peak working set on Windows 10 LTSC KVM.</li>
-            <li><strong>Display affinity fallback:</strong> When <code>GetWindowDisplayAffinity</code> returns <code>0</code> (common on virtual basic display adapters), DeskDive hides all HUD layers during capture rather than sharing unexcluded UI.</li>
-            <li><strong>Exact-HWND focus checks:</strong> Foreground checks reconcile exact window handles and keep <code>DWMWA_EXTENDED_FRAME_BOUNDS</code> separate from capture coordinates.</li>
+            <li><strong>Recovery from stale lock:</strong> If a hard crash leaves <code>~/.config/deskdive/run/runtime.lock</code> behind and MCP exits with code 5, confirm no DeskDive process is running before deleting the stale lock file and restarting.</li>
           </ul>
           <div class="cta-strip">
             <a class="btn btn-primary" href="https://github.com/lymvista/DeskDive/blob/main/docs/windows.md">Read docs/windows.md</a>
+            <a class="btn btn-secondary" href="../verify-downloads/">Verify SHA256SUMS</a>
             <a class="btn btn-secondary" href="../what-leaves-your-computer/">Privacy &amp; Security guide</a>
           </div>
         </div>
@@ -129,6 +141,8 @@
           <a href="../inside-deskdive/">Inside DeskDive</a>
           <a href="../linux/">Linux</a>
           <a href="../windows/">Windows</a>
+          <a href="../macos/">macOS</a>
+          <a href="../verify-downloads/">Verify Downloads</a>
           <a href="../media-kit/">Media Kit</a>
           <a href="../llms.txt">llms.txt</a>
           <a href="../llms-full.txt">llms-full.txt</a>
@@ -138,6 +152,7 @@
         </div>
         <span>MIT OR Apache-2.0 · 2026</span>
       </div>
+      <p style="margin:0;font-size:12px;color:var(--muted,inherit);opacity:.88">Official site: <a href="https://deskdive.dev/">deskdive.dev</a> · <a href="https://github.com/lymvista/DeskDive">github.com/lymvista/DeskDive</a></p>
       <div class="footer-langs" aria-label="Languages">
         <a href="../">English</a>
         <a href="../zh/">简体中文</a>

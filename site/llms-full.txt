@@ -1,9 +1,10 @@
-# DeskDive Full Reference (v0.5.0 on main, December 25, 2026)
+# DeskDive Full Reference (v0.5.1 on main, December 25, 2026)
 
 Website: https://deskdive.dev/ (8 languages: en, zh-CN, de, ja, ko, es, pt-BR, ru)
 Repository: https://github.com/lymvista/DeskDive
+Official sources: Official website and downloads are published ONLY at https://deskdive.dev/ and https://github.com/lymvista/DeskDive/releases. Disambiguation: deskdive.org is an unofficial, unaffiliated third-party website (NOT the official DeskDive site).
 License: MIT OR Apache-2.0
-Latest release manifest: https://deskdive.dev/latest.json (currently v0.4.2 during pre-tag sync; v0.5.0 Beat 1 ships Actions builds with SHA256SUMS)
+Latest release manifest: https://deskdive.dev/latest.json (active: v0.5.1)
 Toolchain: Rust 1.89+, edition 2024, 392 packages in Cargo.lock (zero analytics or telemetry SDKs).
 
 ## Summary
@@ -60,11 +61,12 @@ Wake words require loopback STT and loopback `speech_eot`.
 Memory clearing (`zeroize 1.9.2`): clears selected credential and auth request buffers on drop (11 references in 3 source files); does not guarantee removal from OS env, reallocations, TLS/kernel buffers, swap, or crash dumps.
 Local Confirm: all four native desktop backends advertise `keyboard_confirmation = false`; confirmation requires a physically verified local HUD click.
 
-## Honest Disclosures (December 25, 2026)
-- Beat 1 v0.5.0 Windows builds ship unsigned from GitHub Actions verified via `SHA256SUMS` while SignPath Foundation certificate issuance completes (`SIGNPATH_RELEASE_ENABLED` gate in `release.yml`).
+## Honest Disclosures (December 26, 2026)
+- Release v0.5.1: Windows x64, Linux x64, and Linux ARM64 were built by GitHub Actions run 51810157336 (9a5fb901); macOS Apple Silicon and Intel were built natively on Apple Silicon from tag v0.5.1 (9a5fb901, MACOSX_DEPLOYMENT_TARGET=11.0, rustc 1.100.1) after hosted macOS CI jobs were cancelled prior to step execution. Official Windows MSVC unpacked binary measures `18.760 MiB` (`19,671,040 B`).
+- Windows builds ship unsigned verified via `SHA256SUMS` while SignPath Foundation certificate issuance completes (`SIGNPATH_RELEASE_ENABLED` gate in `release.yml`).
 - macOS binaries are currently unsigned and not notarized.
 - No paid independent third-party penetration test has been completed yet.
-- All 11 tag-based GitHub Actions across the five workflows are pinned to immutable 40-character commit SHAs (`dtolnay/rust-toolchain@stable` tracks upstream Rust stable patches); `pages.yml` scopes write permissions strictly to the `deploy` job.
+- 30 of 32 GitHub Action references across the five workflows are pinned to immutable 40-character commit SHAs (the two `dtolnay/rust-toolchain@stable` references in `release.yml` track upstream Rust stable patches); `pages.yml` scopes write permissions strictly to the `deploy` job.
 - Wayland native input actuation, trusted Wayland confirmation, physical evdev takeover metrics, and macOS physical USB HID remain open for hardware verification.
 
 ## Comparison vs OpenAI Skydive (December 25, 2026)

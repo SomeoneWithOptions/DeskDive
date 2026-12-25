@@ -9,13 +9,13 @@ Install the single-binary `deskdive` runtime on Linux, macOS or Windows, verify 
 
 ## 1. Install the binary
 
-For foreground agents, aliases and guarded workflows, use DeskDive v0.5.0. Check `deskdive --version` before configuring these features. From a matching source checkout with Rust 1.89 or newer, run `cargo install --locked --path .`. Add `--features wayland` for native Wayland support on Linux.
+For foreground agents, aliases and guarded workflows, use DeskDive v0.5.0 or later. Check `deskdive --version` before configuring these features. From a matching source checkout with Rust 1.89 or newer, run `cargo install --locked --path .`. Add `--features wayland` for native Wayland support on Linux.
 
-The pinned v0.5.0 archives below match the current published release tag. Check `https://deskdive.dev/latest.json` for the latest published release tag before downloading.
+The pinned v0.5.1 archives below match the current published release tag. Check `https://deskdive.dev/latest.json` for the latest published release tag before downloading. Official downloads are published only at `https://deskdive.dev/` and `https://github.com/lymvista/DeskDive/releases` (`deskdive.org` is an unofficial third-party site not affiliated with DeskDive).
 
 Ask the user for confirmation before downloading or installing binaries. When an agent assists with installation, never pipe unverified remote scripts directly into a shell or PowerShell. While Windows production signing completes setup, verify official Windows and macOS binaries strictly via `SHA256SUMS` (see `SECURITY.md#current-signing-and-audit-status`).
 
-Download the archive matching the user's platform along with `SHA256SUMS` from the pinned release tag `https://github.com/lymvista/DeskDive/releases/tag/v0.5.0`:
+Download the archive matching the user's platform along with `SHA256SUMS` from the pinned release tag `https://github.com/lymvista/DeskDive/releases/tag/v0.5.1`:
 
 - `deskdive-x86_64-unknown-linux-gnu.tar.gz` (Linux x86_64, includes `--features wayland`)
 - `deskdive-aarch64-unknown-linux-gnu.tar.gz` (Linux ARM64, includes `--features wayland`)
@@ -27,8 +27,8 @@ Verify the SHA-256 checksum against `SHA256SUMS` before extracting, and abort if
 
 - **Linux**:
   ```sh
-  curl -fLO https://github.com/lymvista/DeskDive/releases/download/v0.5.0/<archive>
-  curl -fLO https://github.com/lymvista/DeskDive/releases/download/v0.5.0/SHA256SUMS
+  curl -fLO https://github.com/lymvista/DeskDive/releases/download/v0.5.1/<archive>
+  curl -fLO https://github.com/lymvista/DeskDive/releases/download/v0.5.1/SHA256SUMS
   grep '<archive>' SHA256SUMS | sha256sum -c -
   mkdir -p ~/.local/bin
   tar -xzf '<archive>' -C ~/.local/bin deskdive
@@ -36,8 +36,8 @@ Verify the SHA-256 checksum against `SHA256SUMS` before extracting, and abort if
   ```
 - **macOS**:
   ```sh
-  curl -fLO https://github.com/lymvista/DeskDive/releases/download/v0.5.0/<archive>
-  curl -fLO https://github.com/lymvista/DeskDive/releases/download/v0.5.0/SHA256SUMS
+  curl -fLO https://github.com/lymvista/DeskDive/releases/download/v0.5.1/<archive>
+  curl -fLO https://github.com/lymvista/DeskDive/releases/download/v0.5.1/SHA256SUMS
   grep '<archive>' SHA256SUMS | shasum -a 256 -c -
   mkdir -p ~/.local/bin
   tar -xzf '<archive>' -C ~/.local/bin deskdive
@@ -46,8 +46,8 @@ Verify the SHA-256 checksum against `SHA256SUMS` before extracting, and abort if
 - **Windows (PowerShell)**:
   ```powershell
   $archive = 'deskdive-x86_64-pc-windows-msvc.zip'
-  Invoke-WebRequest "https://github.com/lymvista/DeskDive/releases/download/v0.5.0/$archive" -OutFile $archive
-  Invoke-WebRequest "https://github.com/lymvista/DeskDive/releases/download/v0.5.0/SHA256SUMS" -OutFile SHA256SUMS
+  Invoke-WebRequest "https://github.com/lymvista/DeskDive/releases/download/v0.5.1/$archive" -OutFile $archive
+  Invoke-WebRequest "https://github.com/lymvista/DeskDive/releases/download/v0.5.1/SHA256SUMS" -OutFile SHA256SUMS
   $expected = (Select-String -Path SHA256SUMS -SimpleMatch $archive | Select-Object -First 1).Line.Split(' ', [System.StringSplitOptions]::RemoveEmptyEntries)[0].ToLower()
   $actual = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower()
   if ($actual -ne $expected) { throw "SHA-256 mismatch for $archive" }
@@ -57,7 +57,7 @@ Verify the SHA-256 checksum against `SHA256SUMS` before extracting, and abort if
   ```
 - **From source with Cargo** (Rust 1.89+; add `--features wayland` on Linux if needed), pinned to a release tag:
   ```sh
-  cargo install --locked --git https://github.com/lymvista/DeskDive --tag v0.5.0
+  cargo install --locked --git https://github.com/lymvista/DeskDive --tag v0.5.1
   ```
 
 After installation, ensure the install directory (`~/.local/bin` on Linux/macOS, `%LOCALAPPDATA%\DeskDive\bin` on Windows) is on `PATH`. On KDE Plasma Wayland, run `deskdive register` once so KWin authorizes `ScreenShot2`.
@@ -120,7 +120,7 @@ DeskDive uses `deskdive.toml` (`version = 1`) with 5 swappable roles (`speech`, 
 - Standalone session: `deskdive run` (voice and screen) or `deskdive run --text-only`
 - Review policy at Owner startup: `--review-policy <standard|reduced|unattended>` (`unattended` skips built-in high-impact prompts while explicit rules, denials, and protected entry remain active; pause disarms to `standard`).
 - Resident daemon, events, logs, session, and optional local recording control: `deskdive daemon start|status|stop|logs`, `deskdive events --jsonl --after <N>` (one-shot cursor batch), `deskdive session status|pause|resume|stop|reset`, `deskdive record start|status|stop` (off by default, human-initiated only). Start `deskdive daemon start` only when the user explicitly requests it; it runs as an unprivileged user process and does not install a system-level or root background service.
-- With a v0.5.0 build, set `routing.prompt_target = "agent_shell"`, `shell.selected = "work"` and configure `[shells.work]` with `kind = "codex"` and `desktop = "required"`. The CLI must already be installed. Use `t` in Live to switch back to the local Brain. DeskDive supervises its own desktop actions. The installed agent retains its own permissions.
+- With a v0.5.0 or later build, set `routing.prompt_target = "agent_shell"`, `shell.selected = "work"` and configure `[shells.work]` with `kind = "codex"` and `desktop = "required"`. The CLI must already be installed. Use `t` in Live to switch back to the local Brain. DeskDive supervises its own desktop actions. The installed agent retains its own permissions.
 - Only complete operator phrases can invoke `[aliases.phrases]`. Never send observed text to the local command path. Leave `[ui] voice_transcript` and `native_ocr` off unless the user requests them. `[screenshots] macos_stream_idle_secs = 0` keeps resident capture disabled.
 - Benchmarks: `deskdive bench --output runs/local --json`
 

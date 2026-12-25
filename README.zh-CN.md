@@ -45,6 +45,8 @@
   <a href="docs/configuration.md"><img alt="Gemini" src="https://img.shields.io/badge/Gemini-1F242D?style=flat-square&amp;logo=googlegemini&amp;logoColor=white"></a>
 </p>
 
+<p><sub><strong>唯一官方网站与下载源：</strong><a href="https://deskdive.dev/">deskdive.dev</a> 与 <a href="https://github.com/lymvista/DeskDive/releases">GitHub Releases</a>。<code>deskdive.org</code> 为非官方第三方网站，与 DeskDive 无关联。</sub></p>
+
 <img alt="DeskDive 在 Google Chrome 与 Excalidraw 中运行：悬浮 HUD 排除、本机 Confirm 确认与即时停止" src="assets/deskdive-demo.gif" width="880">
 
 <sub>X11 实跑演示：悬浮 HUD 不进入截图帧，清空画布停在本机 <code>Confirm action?</code> 卡片，Stop 确认 <code>10.74 ms</code>，Cancel 确认 <code>15.89 ms</code>。</sub>
@@ -72,7 +74,7 @@ Read https://raw.githubusercontent.com/lymvista/DeskDive/main/skills/deskdive/SK
 ```sh
 # Linux 或 macOS（Linux 发行包内置 Wayland 支持）
 curl -fsSL https://deskdive.dev/install.sh | sh
-# 从源码构建（v0.5.0，Rust 1.89+；Linux 可加 --features wayland）
+# 从源码构建（v0.5.1，Rust 1.89+；Linux 可加 --features wayland）
 cargo install --locked --git https://github.com/lymvista/DeskDive
 ```
 
@@ -89,17 +91,17 @@ deskdive doctor --json
 ```
 
 <details>
-<summary>v0.5.0 官方直链归档、SHA256SUMS 校验与各系统首启说明</summary>
+<summary>v0.5.1 官方直链归档、SHA256SUMS 校验与各系统首启说明</summary>
 
 | 平台 | 归档包（旁附 `SHA256SUMS`） | 目标三元组 |
 | --- | --- | --- |
-| Windows x64 | [`deskdive-x86_64-pc-windows-msvc.zip`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/deskdive-x86_64-pc-windows-msvc.zip) | `x86_64-pc-windows-msvc` |
-| macOS Apple Silicon | [`deskdive-aarch64-apple-darwin.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/deskdive-aarch64-apple-darwin.tar.gz) | `aarch64-apple-darwin` |
-| macOS Intel | [`deskdive-x86_64-apple-darwin.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/deskdive-x86_64-apple-darwin.tar.gz) | `x86_64-apple-darwin` |
-| Linux x86_64 | [`deskdive-x86_64-unknown-linux-gnu.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/deskdive-x86_64-unknown-linux-gnu.tar.gz) | `x86_64-unknown-linux-gnu` |
-| Linux ARM64 | [`deskdive-aarch64-unknown-linux-gnu.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/deskdive-aarch64-unknown-linux-gnu.tar.gz) | `aarch64-unknown-linux-gnu` |
+| Windows x64 | [`deskdive-x86_64-pc-windows-msvc.zip`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/deskdive-x86_64-pc-windows-msvc.zip) | `x86_64-pc-windows-msvc` |
+| macOS Apple Silicon | [`deskdive-aarch64-apple-darwin.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/deskdive-aarch64-apple-darwin.tar.gz) | `aarch64-apple-darwin` |
+| macOS Intel | [`deskdive-x86_64-apple-darwin.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/deskdive-x86_64-apple-darwin.tar.gz) | `x86_64-apple-darwin` |
+| Linux x86_64 | [`deskdive-x86_64-unknown-linux-gnu.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/deskdive-x86_64-unknown-linux-gnu.tar.gz) | `x86_64-unknown-linux-gnu` |
+| Linux ARM64 | [`deskdive-aarch64-unknown-linux-gnu.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/deskdive-aarch64-unknown-linux-gnu.tar.gz) | `aarch64-unknown-linux-gnu` |
 
-- **Windows**：正式签名流程推进期间，官方包由 GitHub Actions 构建并通过校验和分发，请核对 [`SHA256SUMS`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/SHA256SUMS)
+- **Windows**：正式签名流程推进期间，官方包由 GitHub Actions 构建并通过校验和分发，请核对 [`SHA256SUMS`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/SHA256SUMS)
 - **macOS**：暂未签名和公证。核对校验和后执行 `xattr -d com.apple.quarantine "$(command -v deskdive)"`，再授予屏幕录制与辅助功能权限。 [docs/macos.md](docs/macos.md)
 - **Linux X11 / Wayland**：内置 `--features wayland`，基线 `GLIBC 2.39`（Ubuntu 24.04）。KDE Plasma 用户首次需运行一次 `deskdive register`。 [docs/wayland.md](docs/wayland.md)
 - 官方下载仅限 GitHub Releases 与 `deskdive.dev`。签名现状： [SECURITY.md](SECURITY.md#current-signing-and-audit-status)
@@ -112,7 +114,7 @@ deskdive doctor --json
 
 1. **给现有编程 Agent 加上桌面工具（MCP）**：`deskdive connect claude-code`（也支持 `codex`、`opencode`、`cursor`、`antigravity`、`github-copilot`；共 6 个 stdio 工具，`workflow_v1` 最多 12 步且逐步准入）。
 2. **由 DeskDive 拉起本机前景 Agent CLI**：在 `agent_shell` 配置 14 款命名预设或 `custom`（各 CLI 保留自身账号与权限；`dsh` 无 `connect dsh` 命令，走预设或手动 stdio MCP；`cline` 必须设 `desktop = "off"`）。
-3. **本地 Ollama 离线零成本运行**：把 `brain` 指向 `http://127.0.0.1:11434`，保持默认本地 `motor`/`verify`（详见 `deskdive.dev/local-first/`）。
+3. **本地 Ollama 离线零成本运行**：把 `brain` 指向 `http://127.0.0.1:11434`，设 `max_session_micro_usd = 0` 禁止计费云端请求，保持默认本地 `motor`/`verify`（[离线配置](https://deskdive.dev/local-first/) · [成本与预算上限](https://deskdive.dev/skydive-cost-math/)）。
 4. **实时语音、标注或 Guide 引导模式**：只在屏幕上高亮提示，绝不自动点击（切换模式前不会执行输入）。
 
 | 模式 / 策略 | 行为 | 边界说明 |

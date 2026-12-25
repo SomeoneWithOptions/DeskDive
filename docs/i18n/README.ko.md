@@ -45,6 +45,8 @@
   <a href="../../docs/configuration.md"><img alt="Gemini" src="https://img.shields.io/badge/Gemini-1F242D?style=flat-square&amp;logo=googlegemini&amp;logoColor=white"></a>
 </p>
 
+<p><sub><strong>공식 웹사이트 및 다운로드:</strong> <a href="https://deskdive.dev/">deskdive.dev</a> 및 <a href="https://github.com/lymvista/DeskDive/releases">GitHub Releases</a>.</sub></p>
+
 <img alt="Google Chrome과 Excalidraw를 제어하는 DeskDive: HUD 제외, 로컬 Confirm, 즉시 중지" src="../../assets/deskdive-demo.gif" width="880">
 
 <sub>X11 실행 데모: HUD는 프레임에서 제외되고 캔버스 초기화는 로컬 <code>Confirm action?</code>에서 대기합니다. Stop <code>10.74 ms</code>, Cancel <code>15.89 ms</code>.</sub>
@@ -72,7 +74,7 @@ Read https://raw.githubusercontent.com/lymvista/DeskDive/main/skills/deskdive/SK
 ```sh
 # Linux 또는 macOS(Linux 배포본은 Wayland 지원 포함)
 curl -fsSL https://deskdive.dev/install.sh | sh
-# 소스 빌드(v0.5.0, Rust 1.89+, Linux는 --features wayland 추가)
+# 소스 빌드(v0.5.1, Rust 1.89+, Linux는 --features wayland 추가)
 cargo install --locked --git https://github.com/lymvista/DeskDive
 ```
 
@@ -89,17 +91,17 @@ deskdive doctor --json
 ```
 
 <details>
-<summary>v0.5.0 직접 다운로드, SHA256SUMS 검증 및 OS 첫 실행 안내</summary>
+<summary>v0.5.1 직접 다운로드, SHA256SUMS 검증 및 OS 첫 실행 안내</summary>
 
 | 플랫폼 | 아카이브(`SHA256SUMS` 포함) | 타깃 트리플 |
 | --- | --- | --- |
-| Windows x64 | [`deskdive-x86_64-pc-windows-msvc.zip`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/deskdive-x86_64-pc-windows-msvc.zip) | `x86_64-pc-windows-msvc` |
-| macOS Apple Silicon | [`deskdive-aarch64-apple-darwin.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/deskdive-aarch64-apple-darwin.tar.gz) | `aarch64-apple-darwin` |
-| macOS Intel | [`deskdive-x86_64-apple-darwin.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/deskdive-x86_64-apple-darwin.tar.gz) | `x86_64-apple-darwin` |
-| Linux x86_64 | [`deskdive-x86_64-unknown-linux-gnu.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/deskdive-x86_64-unknown-linux-gnu.tar.gz) | `x86_64-unknown-linux-gnu` |
-| Linux ARM64 | [`deskdive-aarch64-unknown-linux-gnu.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/deskdive-aarch64-unknown-linux-gnu.tar.gz) | `aarch64-unknown-linux-gnu` |
+| Windows x64 | [`deskdive-x86_64-pc-windows-msvc.zip`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/deskdive-x86_64-pc-windows-msvc.zip) | `x86_64-pc-windows-msvc` |
+| macOS Apple Silicon | [`deskdive-aarch64-apple-darwin.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/deskdive-aarch64-apple-darwin.tar.gz) | `aarch64-apple-darwin` |
+| macOS Intel | [`deskdive-x86_64-apple-darwin.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/deskdive-x86_64-apple-darwin.tar.gz) | `x86_64-apple-darwin` |
+| Linux x86_64 | [`deskdive-x86_64-unknown-linux-gnu.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/deskdive-x86_64-unknown-linux-gnu.tar.gz) | `x86_64-unknown-linux-gnu` |
+| Linux ARM64 | [`deskdive-aarch64-unknown-linux-gnu.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/deskdive-aarch64-unknown-linux-gnu.tar.gz) | `aarch64-unknown-linux-gnu` |
 
-- **Windows**: 정식 서명 준비 기간에는 GitHub Actions 빌드를 체크섬과 함께 제공합니다. 확인 대상: [`SHA256SUMS`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/SHA256SUMS)
+- **Windows**: 정식 서명 준비 기간에는 GitHub Actions 빌드를 체크섬과 함께 제공합니다. 확인 대상: [`SHA256SUMS`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/SHA256SUMS)
 - **macOS**: 아직 서명·공증되지 않았습니다. 체크섬 확인 후 `xattr -d com.apple.quarantine "$(command -v deskdive)"`를 실행하고 화면 기록·손쉬운 사용 권한을 부여하세요. [docs/macos.md](../../docs/macos.md)
 - **Linux X11 / Wayland**: `--features wayland` 포함, `GLIBC 2.39`(Ubuntu 24.04) 기준. KDE Plasma는 최초 1회 `deskdive register`가 필요합니다. [docs/wayland.md](../../docs/wayland.md)
 - 공식 다운로드는 GitHub Releases와 `deskdive.dev`뿐입니다. 서명 상태: [SECURITY.md](../../SECURITY.md#current-signing-and-audit-status)
@@ -112,7 +114,7 @@ deskdive doctor --json
 
 1. **코딩 Agent에 MCP 데스크톱 도구 연결**: `deskdive connect claude-code`(`codex`, `opencode`, `cursor`, `antigravity`, `github-copilot` 지원; 도구 6개, 최대 12단계 `workflow_v1`).
 2. **설치된 포그라운드 Agent 실행**: `agent_shell`에서 14개 프리셋과 `custom` 제공(기존 인증 유지, `dsh`는 `connect dsh` 없음, `cline`은 `desktop = "off"` 필수).
-3. **로컬 Ollama 오프라인 실행**: `brain`을 `http://127.0.0.1:11434`로 지정하고 기본 로컬 `motor`/`verify` 유지(`deskdive.dev/local-first/`).
+3. **로컬 Ollama 오프라인 실행**: `brain`을 `http://127.0.0.1:11434`로 지정하고 `max_session_micro_usd = 0`으로 과금 클라우드 호출을 차단하며 기본 로컬 `motor`/`verify` 유지([로컬 설정](https://deskdive.dev/local-first/) · [비용 한도](https://deskdive.dev/skydive-cost-math/)).
 4. **실시간 음성, 주석, Guide 모드**: 화면을 강조 표시만 하고 클릭하지 않습니다(모드 변경 전 입력 없음).
 
 | 모드 / 정책 | 동작 | 경계 |

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Local-First Offline Desktop Control | DeskDive</title>
+  <title>Local Ollama & DeepSeek Desktop Control Agent (Offline Skydive Alternative) | DeskDive</title>
   <meta name="description" content="Configure zero-CUDA defaults, loopback Ollama + local Whisper, wake-word loopback enforcement, and accurate LAN vs loopback data boundaries in DeskDive.">
   <link rel="canonical" href="https://deskdive.dev/local-first/">
   <link rel="icon" type="image/png" href="../assets/favicon.png">
@@ -11,7 +11,7 @@
   <link rel="alternate" type="text/plain" href="https://deskdive.dev/llms-full.txt" title="DeskDive Full LLM Context">
   <link rel="stylesheet" href="../assets/fonts/fonts.css">
   <link rel="stylesheet" href="../styles.css">
-  <meta property="og:title" content="Local-First Offline Desktop Control | DeskDive">
+  <meta property="og:title" content="Local Ollama & DeepSeek Desktop Control Agent (Offline Skydive Alternative) | DeskDive">
   <meta property="og:description" content="Configure zero-CUDA defaults, loopback Ollama + local Whisper, wake-word loopback enforcement, and accurate LAN vs loopback data boundaries in DeskDive.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://deskdive.dev/local-first/">
@@ -19,7 +19,7 @@
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Local-First Offline Desktop Control | DeskDive">
+  <meta name="twitter:title" content="Local Ollama & DeepSeek Desktop Control Agent (Offline Skydive Alternative) | DeskDive">
   <meta name="twitter:description" content="Configure zero-CUDA defaults, loopback Ollama + local Whisper, wake-word loopback enforcement, and accurate LAN vs loopback data boundaries in DeskDive.">
   <meta name="twitter:image" content="https://deskdive.dev/assets/og.png">
   <script type="application/ld+json">
@@ -28,10 +28,10 @@
   "@graph": [
     {
       "@type": "Article",
-      "headline": "Local-First Offline Workflows with DeskDive",
+      "headline": "Local Ollama and DeepSeek Desktop Control Agent",
       "description": "Loopback-only Ollama and Whisper setup, zero-CUDA defaults, and accurate role-level image transmission boundaries.",
       "datePublished": "2026-12-16",
-      "dateModified": "2026-12-25",
+      "dateModified": "2026-12-26",
       "mainEntityOfPage": "https://deskdive.dev/local-first/",
       "image": "https://deskdive.dev/assets/og.png",
       "author": {
@@ -41,7 +41,10 @@
       "publisher": {
         "@type": "Organization",
         "name": "DeskDive",
-        "url": "https://deskdive.dev/"
+        "url": "https://deskdive.dev/",
+        "sameAs": [
+          "https://github.com/lymvista/DeskDive"
+        ]
       }
     },
     {
@@ -56,7 +59,7 @@
         {
           "@type": "ListItem",
           "position": 2,
-          "name": "Local-First Offline Workflows with DeskDive",
+          "name": "Local Ollama and DeepSeek Desktop Control Agent",
           "item": "https://deskdive.dev/local-first/"
         }
       ]
@@ -79,11 +82,15 @@
     </div>
   </header>
 
+  <div role="note" style="background:rgba(217,78,40,.08);border-bottom:1px solid rgba(217,78,40,.22);padding:7px 16px;font-size:13px;line-height:1.45;text-align:center">
+    <div class="wrap">Official site: <a href="https://deskdive.dev/">deskdive.dev</a> · <a href="https://github.com/lymvista/DeskDive/releases">github.com/lymvista/DeskDive/releases</a> · <a href="https://deskdive.dev/verify-downloads/">Verify SHA256SUMS</a></div>
+  </div>
+
   <main>
     <section class="page-hero">
       <div class="wrap">
         <div class="breadcrumb"><a href="../">DeskDive</a> / Local-First</div>
-        <h1 class="page-title">Local-first and offline workflows</h1>
+        <h1 class="page-title">Local Ollama and DeepSeek desktop control agent</h1>
         <p class="page-lead">Default DeskDive configuration binds zero cloud services and needs zero CUDA. Pair it with loopback Ollama and Whisper when you want screen and voice processing to stay on this machine.</p>
       </div>
     </section>
@@ -120,8 +127,37 @@ endpoint = "http://127.0.0.1:8080/v1"
 model = "whisper-1"</code></pre>
           </div>
           <p>When <code>wake_enabled = true</code>, DeskDive refuses non-loopback transcription and <code>speech_eot</code> endpoints so raw microphone audio is never streamed to remote servers while listening for a wake word.</p>
+        </div>
+
+        <div class="article-section" id="deepseek-hybrid">
+          <h2>Hybrid recipe: DeepSeek cloud planner with local OS execution</h2>
+          <p>When you want stronger planning than a small local model without streaming continuous video, bind <code>brain</code> to DeepSeek while keeping <code>decide = "local"</code>, <code>motor = "direct"</code>, and <code>verify = "os"</code>. <strong>Data and cost disclosure:</strong> task prompts and any escalated observations sent to <code>https://api.deepseek.com</code> leave your device and incur provider API billing. Pair with <code>max_session_micro_usd</code> to cap spend per session.</p>
+          <div class="code-panel">
+            <div class="code-panel-head"><span>deskdive.toml (DeepSeek planner + local OS checks)</span><button class="copy-btn" type="button" data-copy-target="deepseek-toml">Copy</button></div>
+            <pre id="deepseek-toml"><code>version = 1
+
+[providers.shared]
+kind = "deepseek-chat"
+endpoint = "https://api.deepseek.com"
+api_key_env = "DEEPSEEK_API_KEY"
+credential_name = "work"
+thinking = false
+
+[routing]
+prompt_target = "local_brain"
+speech = "disabled"
+brain = { provider = "shared", model = "deepseek-chat" }
+decide = "local"
+motor = "direct"
+verify = "os"
+
+[control]
+max_session_micro_usd = 500_000</code></pre>
+          </div>
+          <p>Store your key via <code>deskdive credential set --stdin</code> rather than writing secrets into TOML files. To return to strictly zero-egress execution, switch <code>brain</code> back to <code>ollama_local</code> and set <code>max_session_micro_usd = 0</code>.</p>
           <div class="cta-strip">
             <a class="btn btn-primary" href="../what-leaves-your-computer/">Full data-flow matrix</a>
+            <a class="btn btn-secondary" href="../skydive-cost-math/#byom-calculator">Estimate BYOM budget</a>
             <a class="btn btn-secondary" href="https://github.com/lymvista/DeskDive/blob/main/docs/configuration.md">docs/configuration.md</a>
           </div>
         </div>
@@ -139,6 +175,8 @@ model = "whisper-1"</code></pre>
           <a href="../inside-deskdive/">Inside DeskDive</a>
           <a href="../linux/">Linux</a>
           <a href="../windows/">Windows</a>
+          <a href="../macos/">macOS</a>
+          <a href="../verify-downloads/">Verify Downloads</a>
           <a href="../media-kit/">Media Kit</a>
           <a href="../llms.txt">llms.txt</a>
           <a href="../llms-full.txt">llms-full.txt</a>
@@ -148,6 +186,7 @@ model = "whisper-1"</code></pre>
         </div>
         <span>MIT OR Apache-2.0 · 2026</span>
       </div>
+      <p style="margin:0;font-size:12px;color:var(--muted,inherit);opacity:.88">Official site: <a href="https://deskdive.dev/">deskdive.dev</a> · <a href="https://github.com/lymvista/DeskDive">github.com/lymvista/DeskDive</a></p>
       <div class="footer-langs" aria-label="Languages">
         <a href="../">English</a>
         <a href="../zh/">简体中文</a>

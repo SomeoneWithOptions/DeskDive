@@ -38,9 +38,21 @@
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "Organization",
+      "name": "DeskDive",
+      "url": "https://deskdive.dev/",
+      "logo": "https://deskdive.dev/assets/deskdive-logo-light.png",
+      "sameAs": [
+        "https://github.com/lymvista/DeskDive"
+      ]
+    },
+    {
       "@type": "WebSite",
       "name": "DeskDive",
       "url": "https://deskdive.dev/",
+      "sameAs": [
+        "https://github.com/lymvista/DeskDive"
+      ],
       "description": "Native Rust open-source desktop control engine for Linux, macOS, and Windows."
     },
     {
@@ -48,12 +60,15 @@
       "name": "DeskDive",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Linux, macOS, Windows",
-      "softwareVersion": "0.5.0",
+      "softwareVersion": "0.5.1",
       "license": [
         "https://opensource.org/licenses/MIT",
         "https://opensource.org/licenses/Apache-2.0"
       ],
       "url": "https://deskdive.dev/",
+      "sameAs": [
+        "https://github.com/lymvista/DeskDive"
+      ],
       "downloadUrl": "https://github.com/lymvista/DeskDive/releases",
       "codeRepository": "https://github.com/lymvista/DeskDive",
       "description": "Single native Rust binary (<= 21 MiB ceiling) for real-time voice, screen observation, foreground agent shells, and stdio MCP desktop control with any model.",
@@ -81,12 +96,16 @@
     </div>
   </header>
 
+  <div role="note" style="background:rgba(217,78,40,.08);border-bottom:1px solid rgba(217,78,40,.22);padding:7px 16px;font-size:13px;line-height:1.45;text-align:center">
+    <div class="wrap">Official site &amp; downloads ONLY at <a href="https://deskdive.dev/">deskdive.dev</a> and <a href="https://github.com/lymvista/DeskDive/releases">github.com/lymvista/DeskDive/releases</a>. <code>deskdive.org</code> is an unofficial third-party site not affiliated with DeskDive.</div>
+  </div>
+
   <main>
     <section class="band-hero">
       <div class="wrap hero-grid">
         <div>
           <h1 class="hero-title">Native Rust desktop control for any model.</h1>
-          <p class="hero-lead">Single 14.3-18.1 MiB binary for Linux (X11 and Wayland), macOS, and Windows. Real-time voice, screen observation, and stdio MCP with physical takeover pause and local Confirm gating.</p>
+          <p class="hero-lead">Single stripped Rust binary (&lt;= 21 MiB ceiling) for Linux (X11 and Wayland), macOS, and Windows. Real-time voice, screen observation, and stdio MCP with physical takeover pause and local Confirm gating.</p>
         <div class="install-box" data-install-tabs>
           <div class="install-tabs" role="tablist" aria-label="Install commands">
             <button class="install-tab" type="button" role="tab" aria-selected="true" aria-controls="en-hero-agent" id="en-hero-tab-agent">Coding Agent</button>
@@ -116,7 +135,7 @@
         </div>
           <p class="hero-meta">
             <span>MIT OR Apache-2.0</span>
-            <span>v0.5.0 on main</span>
+            <span>v0.5.1 on main</span>
             <a href="https://github.com/lymvista/DeskDive/releases/latest">SHA256SUMS &amp; releases</a>
             <a href="https://github.com/lymvista/DeskDive/blob/main/skills/deskdive/SKILL.md">SKILL.md</a>
           </p>
@@ -324,7 +343,7 @@
             </div>
             <div class="footprint-stack">
               <div class="footprint-card">
-                <div class="footprint-num">14.3-18.1 MiB</div>
+                <div class="footprint-num">&lt;= 21 MiB</div>
                 <div class="footprint-desc">Stripped single Rust binary across macOS, Windows, and Linux (&lt;= 21 MiB ceiling, zero Electron, zero CUDA default)</div>
               </div>
               <div class="footprint-card">
@@ -341,7 +360,6 @@
         <p class="dark-footer-link"><a href="inside-deskdive/">Read full architecture and benchmark breakdown</a></p>
       </div>
     </section>
-
     <section class="band-models">
       <div class="wrap models-row">
         <div class="model-chips" aria-label="Supported model providers">
@@ -369,6 +387,8 @@
           <a href="inside-deskdive/">Inside DeskDive</a>
           <a href="linux/">Linux</a>
           <a href="windows/">Windows</a>
+          <a href="macos/">macOS</a>
+          <a href="verify-downloads/">Verify Downloads</a>
           <a href="media-kit/">Media Kit</a>
           <a href="llms.txt">llms.txt</a>
           <a href="llms-full.txt">llms-full.txt</a>
@@ -378,6 +398,7 @@
         </div>
         <span>MIT OR Apache-2.0 · 2026</span>
       </div>
+      <p style="margin:0;font-size:12px;color:var(--muted,inherit);opacity:.88">Official site: <a href="https://deskdive.dev/">deskdive.dev</a> · <a href="https://github.com/lymvista/DeskDive">github.com/lymvista/DeskDive</a></p>
       <div class="footer-langs" aria-label="Languages">
         <a href="">English</a>
         <a href="zh/">简体中文</a>

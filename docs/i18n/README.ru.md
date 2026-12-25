@@ -45,6 +45,8 @@
   <a href="../../docs/configuration.md"><img alt="Gemini" src="https://img.shields.io/badge/Gemini-1F242D?style=flat-square&amp;logo=googlegemini&amp;logoColor=white"></a>
 </p>
 
+<p><sub><strong>Официальный сайт и загрузки:</strong> <a href="https://deskdive.dev/">deskdive.dev</a> и <a href="https://github.com/lymvista/DeskDive/releases">GitHub Releases</a>.</sub></p>
+
 <img alt="DeskDive управляет Google Chrome и Excalidraw: исключение HUD, локальный Confirm и мгновенная остановка" src="../../assets/deskdive-demo.gif" width="880">
 
 <sub>Запуск на X11: HUD исключён из кадров, сброс холста ждёт локальный <code>Confirm action?</code>, Stop за <code>10.74 ms</code>, Cancel за <code>15.89 ms</code>.</sub>
@@ -72,7 +74,7 @@ Read https://raw.githubusercontent.com/lymvista/DeskDive/main/skills/deskdive/SK
 ```sh
 # Linux или macOS (архивы Linux включают поддержку Wayland)
 curl -fsSL https://deskdive.dev/install.sh | sh
-# Из исходников (v0.5.0, Rust 1.89+; для Linux добавьте --features wayland)
+# Из исходников (v0.5.1, Rust 1.89+; для Linux добавьте --features wayland)
 cargo install --locked --git https://github.com/lymvista/DeskDive
 ```
 
@@ -89,17 +91,17 @@ deskdive doctor --json
 ```
 
 <details>
-<summary>Прямые архивы v0.5.0, проверка SHA256SUMS и заметки первого запуска</summary>
+<summary>Прямые архивы v0.5.1, проверка SHA256SUMS и заметки первого запуска</summary>
 
 | Платформа | Архив (рядом `SHA256SUMS`) | Target triple |
 | --- | --- | --- |
-| Windows x64 | [`deskdive-x86_64-pc-windows-msvc.zip`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/deskdive-x86_64-pc-windows-msvc.zip) | `x86_64-pc-windows-msvc` |
-| macOS Apple Silicon | [`deskdive-aarch64-apple-darwin.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/deskdive-aarch64-apple-darwin.tar.gz) | `aarch64-apple-darwin` |
-| macOS Intel | [`deskdive-x86_64-apple-darwin.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/deskdive-x86_64-apple-darwin.tar.gz) | `x86_64-apple-darwin` |
-| Linux x86_64 | [`deskdive-x86_64-unknown-linux-gnu.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/deskdive-x86_64-unknown-linux-gnu.tar.gz) | `x86_64-unknown-linux-gnu` |
-| Linux ARM64 | [`deskdive-aarch64-unknown-linux-gnu.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/deskdive-aarch64-unknown-linux-gnu.tar.gz) | `aarch64-unknown-linux-gnu` |
+| Windows x64 | [`deskdive-x86_64-pc-windows-msvc.zip`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/deskdive-x86_64-pc-windows-msvc.zip) | `x86_64-pc-windows-msvc` |
+| macOS Apple Silicon | [`deskdive-aarch64-apple-darwin.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/deskdive-aarch64-apple-darwin.tar.gz) | `aarch64-apple-darwin` |
+| macOS Intel | [`deskdive-x86_64-apple-darwin.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/deskdive-x86_64-apple-darwin.tar.gz) | `x86_64-apple-darwin` |
+| Linux x86_64 | [`deskdive-x86_64-unknown-linux-gnu.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/deskdive-x86_64-unknown-linux-gnu.tar.gz) | `x86_64-unknown-linux-gnu` |
+| Linux ARM64 | [`deskdive-aarch64-unknown-linux-gnu.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/deskdive-aarch64-unknown-linux-gnu.tar.gz) | `aarch64-unknown-linux-gnu` |
 
-- **Windows**: Пока настраивается рабочая подпись, сборки выходят из GitHub Actions с проверкой [`SHA256SUMS`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/SHA256SUMS)
+- **Windows**: Пока настраивается рабочая подпись, сборки выходят из GitHub Actions с проверкой [`SHA256SUMS`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/SHA256SUMS)
 - **macOS**: Пока без подписи и нотаризации. После проверки хеша выполните `xattr -d com.apple.quarantine "$(command -v deskdive)"` и выдайте права Запись экрана и Универсальный доступ. [docs/macos.md](../../docs/macos.md)
 - **Linux X11 / Wayland**: Включает `--features wayland`, база `GLIBC 2.39` (Ubuntu 24.04). В KDE Plasma один раз запустите `deskdive register`. [docs/wayland.md](../../docs/wayland.md)
 - Официальные загрузки только на GitHub Releases и `deskdive.dev`. Статус подписи: [SECURITY.md](../../SECURITY.md#current-signing-and-audit-status)
@@ -112,7 +114,7 @@ deskdive doctor --json
 
 1. **Инструменты рабочего стола для агента по MCP**: `deskdive connect claude-code` (также `codex`, `opencode`, `cursor`, `antigravity`, `github-copilot`; 6 инструментов, `workflow_v1` до 12 шагов).
 2. **Запуск установленного CLI из DeskDive**: `agent_shell` поддерживает 14 пресетов и `custom` (авторизация сохраняется; `dsh` без `connect dsh`; `cline` требует `desktop = "off"`).
-3. **Локальная работа с Ollama**: направьте `brain` на `http://127.0.0.1:11434` с локальными `motor`/`verify` (`deskdive.dev/local-first/`).
+3. **Локальная работа с Ollama**: направьте `brain` на `http://127.0.0.1:11434`, задайте `max_session_micro_usd = 0` для блокировки платных облачных запросов и оставьте локальные `motor`/`verify` ([локальный режим](https://deskdive.dev/local-first/) · [лимиты бюджета](https://deskdive.dev/skydive-cost-math/)).
 4. **Голос, аннотации или режим Guide**: подсветка элементов без единого клика до смены режима.
 
 | Режим / политика | Поведение | Граница |

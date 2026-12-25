@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "latest_release": "v0.5.0",
-  "main_version": "0.5.0",
-  "updated_at": "2026-12-25",
-  "release_url": "https://github.com/lymvista/DeskDive/releases/tag/v0.5.0",
-  "checksums_url": "https://github.com/lymvista/DeskDive/releases/download/v0.5.0/SHA256SUMS",
+  "latest_release": "v0.5.1",
+  "main_version": "0.5.1",
+  "updated_at": "2026-12-26",
+  "release_url": "https://github.com/lymvista/DeskDive/releases/tag/v0.5.1",
+  "checksums_url": "https://github.com/lymvista/DeskDive/releases/download/v0.5.1/SHA256SUMS",
   "install_sh": "https://deskdive.dev/install.sh",
   "install_ps1": "https://deskdive.dev/install.ps1",
-  "notes": "Official v0.5.0 GitHub Actions builds verified via SHA256SUMS."
+  "notes": "Official v0.5.1 release archives. Verify downloads against SHA256SUMS. See release notes for per-platform build provenance and signing status."
 }

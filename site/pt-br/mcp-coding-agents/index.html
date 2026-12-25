@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MCP de Controle de Desktop para Claude Code, Cursor & Codex | DeskDive</title>
+  <meta name="description" content="Conecte o DeskDive a 6 coding agents via stdio MCP com confirmação local obrigatória, comandos de remoção e solução de falhas comuns.">
+  <link rel="canonical" href="https://deskdive.dev/pt-br/mcp-coding-agents/">
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <link rel="alternate" type="text/plain" href="https://deskdive.dev/llms.txt" title="DeskDive LLM Context">
+  <link rel="alternate" type="text/plain" href="https://deskdive.dev/llms-full.txt" title="DeskDive Full LLM Context">
+  <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+  <link rel="stylesheet" href="../../styles.css">
+  <meta property="og:title" content="MCP de Controle de Desktop para Claude Code, Cursor & Codex | DeskDive">
+  <meta property="og:description" content="Conecte o DeskDive a 6 coding agents via stdio MCP com confirmação local obrigatória, comandos de remoção e solução de falhas comuns.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://deskdive.dev/pt-br/mcp-coding-agents/">
+  <meta property="og:image" content="https://deskdive.dev/assets/og.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="MCP de Controle de Desktop para Claude Code, Cursor & Codex | DeskDive">
+  <meta name="twitter:description" content="Conecte o DeskDive a 6 coding agents via stdio MCP com confirmação local obrigatória, comandos de remoção e solução de falhas comuns.">
+  <meta name="twitter:image" content="https://deskdive.dev/assets/og.png">
+  <link rel="alternate" hreflang="en" href="https://deskdive.dev/mcp-coding-agents/">
+  <link rel="alternate" hreflang="zh-CN" href="https://deskdive.dev/zh/mcp-coding-agents/">
+  <link rel="alternate" hreflang="de" href="https://deskdive.dev/de/mcp-coding-agents/">
+  <link rel="alternate" hreflang="pt-BR" href="https://deskdive.dev/pt-br/mcp-coding-agents/">
+  <link rel="alternate" hreflang="x-default" href="https://deskdive.dev/mcp-coding-agents/">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "Servidor MCP de controle de desktop para Claude Code, Cursor, Codex e OpenCode",
+      "description": "Registro, remoção, ferramentas stdio MCP e diagnóstico de falhas para seis hosts.",
+      "datePublished": "2026-12-26",
+      "dateModified": "2026-12-26",
+      "mainEntityOfPage": "https://deskdive.dev/pt-br/mcp-coding-agents/",
+      "image": "https://deskdive.dev/assets/og.png",
+      "author": {
+        "@type": "Person",
+        "name": "lymvista"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "DeskDive",
+        "url": "https://deskdive.dev/",
+        "sameAs": [
+          "https://github.com/lymvista/DeskDive"
+        ]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "DeskDive",
+          "item": "https://deskdive.dev/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Servidor MCP de controle de desktop para Claude Code, Cursor, Codex e OpenCode",
+          "item": "https://deskdive.dev/pt-br/mcp-coding-agents/"
+        }
+      ]
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand-mark" href="../../" aria-label="DeskDive home"><img class="brand-logo" src="../../assets/deskdive-logo-light.png" alt="DeskDive" width="152" height="40"></a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../../what-leaves-your-computer/">Segurança</a>
+        <a href="../../inside-deskdive/">Arquitetura</a>
+        <a href="../../mcp-coding-agents/" aria-current="page">MCP</a>
+        <a href="../../notes/">Notas</a>
+        <a class="nav-github" href="https://github.com/lymvista/DeskDive">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <div role="note" style="background:rgba(217,78,40,.08);border-bottom:1px solid rgba(217,78,40,.22);padding:7px 16px;font-size:13px;line-height:1.45;text-align:center">
+    <div class="wrap">Site oficial: <a href="https://deskdive.dev/">deskdive.dev</a> · <a href="https://github.com/lymvista/DeskDive/releases">github.com/lymvista/DeskDive/releases</a> · <a href="https://deskdive.dev/verify-downloads/">Verificar SHA256SUMS</a></div>
+  </div>
+
+  <main>
+    <section class="page-hero">
+      <div class="wrap">
+        <div class="breadcrumb"><a href="../">DeskDive</a> / MCP Coding Agents</div>
+        <h1 class="page-title">Servidor MCP de controle de desktop para Claude Code, Cursor, Codex e OpenCode</h1>
+        <p class="page-lead">Conecte 6 ferramentas stdio MCP com um comando sem alterar seus provedores atuais. Nenhuma chamada remota pode clicar ou ignorar a confirmação local (<code>Confirm</code>).</p>
+      </div>
+    </section>
+
+    <section class="article-body">
+      <div class="wrap">
+        <div class="article-section">
+          <h2>Comandos de registro e remoção</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Host</th><th>Conectar</th><th>Arquivo</th><th>Remover</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Claude Code</strong></td><td><code>deskdive connect claude-code</code></td><td><code>~/.claude.json</code></td><td><code>deskdive disconnect claude-code</code></td></tr>
+                <tr><td><strong>Codex</strong></td><td><code>deskdive connect codex</code></td><td><code>~/.codex/config.toml</code></td><td><code>deskdive disconnect codex</code></td></tr>
+                <tr><td><strong>OpenCode</strong></td><td><code>deskdive connect opencode</code></td><td><code>~/.config/opencode/opencode.json</code></td><td><code>deskdive disconnect opencode</code></td></tr>
+                <tr><td><strong>Cursor</strong></td><td><code>deskdive connect cursor</code></td><td><code>~/.cursor/mcp.json</code></td><td><code>deskdive disconnect cursor</code></td></tr>
+                <tr><td><strong>Antigravity</strong></td><td><code>deskdive connect antigravity</code></td><td><code>~/.gemini/config/mcp_config.json</code></td><td><code>deskdive disconnect antigravity</code></td></tr>
+                <tr><td><strong>GitHub Copilot CLI</strong></td><td><code>deskdive connect github-copilot</code></td><td><code>~/.copilot/mcp-config.json</code></td><td><code>deskdive disconnect github-copilot</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>No Windows, arquivos JSON com cabeçalho UTF-8 BOM têm esses bytes preservados durante a atualização atômica apenas da entrada do DeskDive.</p>
+        </div>
+
+        <div class="article-section">
+          <h2>Ferramentas e solução de problemas</h2>
+          <ul>
+            <li><code>desktop_observe</code>: captura JPEG sem HUD com geometria da tela.</li>
+            <li><code>desktop_act</code>: executa uma ação tipada ou <code>workflow_v1</code> (1 a 12 etapas, até 3 checkpoints e 4 imagens de até <code>786,432 B</code>) com checagem de política em cada etapa.</li>
+            <li><code>overlay_annotate</code>: desenha anotações visuais na tela (lista vazia limpa tudo).</li>
+            <li><code>session_status</code>, <code>session_resume</code> e <code>session_stop</code>: consulta, verificação de retomada e parada imediata com liberação de teclas.</li>
+          </ul>
+          <div class="code-panel">
+            <div class="code-panel-head"><span>Verificar saúde do ambiente</span><button class="copy-btn" type="button" data-copy-target="pt-mcp-chk">Copiar</button></div>
+            <pre id="pt-mcp-chk"><code>deskdive doctor --json
+deskdive self-check</code></pre>
+          </div>
+          <ul>
+            <li><strong>Código de saída 5 (<code>runtime.lock</code>)</strong>: confirme que nenhum processo DeskDive segue ativo antes de remover o lock residual.</li>
+            <li><strong>Windows AppContainer (erro 5)</strong>: execute <code>deskdive mcp</code> em uma sessão normal de integridade média.</li>
+            <li><strong>Linux Hyprland com imagem preta</strong>: rode com <code>--session wayland</code> conforme orientação do <code>doctor --json</code>.</li>
+            <li><strong>Fatura separada do host</strong>: o cliente MCP cobra seu próprio modelo à parte; encerre ambos os lados ao interromper uma tarefa.</li>
+          </ul>
+          <div class="cta-strip">
+            <a class="btn btn-primary" href="../openai-skydive-alternative/">Comparativo vs Skydive</a>
+            <a class="btn btn-secondary" href="../../mcp-coding-agents/">English MCP guide</a>
+            <a class="btn btn-secondary" href="../../verify-downloads/">Verificar SHA256SUMS</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-top-row">
+        <div class="footer-links">
+          <a class="footer-brand" href="../../">deskdive.dev</a>
+          <a href="../../openai-skydive-alternative/">vs OpenAI Skydive</a>
+          <a href="../../what-leaves-your-computer/">Privacy &amp; Security</a>
+          <a href="../../inside-deskdive/">Inside DeskDive</a>
+          <a href="../../linux/">Linux</a>
+          <a href="../../windows/">Windows</a>
+          <a href="../../macos/">macOS</a>
+          <a href="../../verify-downloads/">Verify Downloads</a>
+          <a href="../../media-kit/">Media Kit</a>
+          <a href="../../llms.txt">llms.txt</a>
+          <a href="../../llms-full.txt">llms-full.txt</a>
+          <a href="../../sitemap.xml">sitemap.xml</a>
+          <a href="https://github.com/lymvista/DeskDive/blob/main/skills/deskdive/SKILL.md">SKILL.md</a>
+          <a href="https://github.com/lymvista/DeskDive/blob/main/SECURITY.md">SECURITY.md</a>
+        </div>
+        <span>MIT OR Apache-2.0 · 2026</span>
+      </div>
+      <p style="margin:0;font-size:12px;color:var(--muted,inherit);opacity:.88">Site oficial: <a href="https://deskdive.dev/">deskdive.dev</a> · <a href="https://github.com/lymvista/DeskDive">github.com/lymvista/DeskDive</a></p>
+      <div class="footer-langs" aria-label="Languages">
+        <a href="../../">English</a>
+        <a href="../../zh/">简体中文</a>
+        <a href="../../de/">Deutsch</a>
+        <a href="../../ja/">日本語</a>
+        <a href="../../ko/">한국어</a>
+        <a href="../../es/">Español</a>
+        <a href="../../pt-br/">Português</a>
+        <a href="../../ru/">Русский</a>
+      </div>
+    </div>
+  </footer>
+  <script src="../../site.js" defer></script>
+</body>
+</html>

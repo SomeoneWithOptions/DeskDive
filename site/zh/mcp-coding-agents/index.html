@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Claude Code / Cursor / Codex / OpenCode 桌面控制 MCP 接入 | DeskDive</title>
+  <meta name="description" content="使用 deskdive connect 一键接入 6 大编程 Agent 宿主，通过 6 个 stdio MCP 工具安全操控桌面，本机 Confirm 确认无法绕过，附排障与回滚步骤。">
+  <link rel="canonical" href="https://deskdive.dev/zh/mcp-coding-agents/">
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <link rel="alternate" type="text/plain" href="https://deskdive.dev/llms.txt" title="DeskDive LLM Context">
+  <link rel="alternate" type="text/plain" href="https://deskdive.dev/llms-full.txt" title="DeskDive Full LLM Context">
+  <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+  <link rel="stylesheet" href="../../styles.css">
+  <meta property="og:title" content="Claude Code / Cursor / Codex / OpenCode 桌面控制 MCP 接入 | DeskDive">
+  <meta property="og:description" content="使用 deskdive connect 一键接入 6 大编程 Agent 宿主，通过 6 个 stdio MCP 工具安全操控桌面，本机 Confirm 确认无法绕过，附排障与回滚步骤。">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://deskdive.dev/zh/mcp-coding-agents/">
+  <meta property="og:image" content="https://deskdive.dev/assets/og.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Claude Code / Cursor / Codex / OpenCode 桌面控制 MCP 接入 | DeskDive">
+  <meta name="twitter:description" content="使用 deskdive connect 一键接入 6 大编程 Agent 宿主，通过 6 个 stdio MCP 工具安全操控桌面，本机 Confirm 确认无法绕过，附排障与回滚步骤。">
+  <meta name="twitter:image" content="https://deskdive.dev/assets/og.png">
+  <link rel="alternate" hreflang="en" href="https://deskdive.dev/mcp-coding-agents/">
+  <link rel="alternate" hreflang="zh-CN" href="https://deskdive.dev/zh/mcp-coding-agents/">
+  <link rel="alternate" hreflang="de" href="https://deskdive.dev/de/mcp-coding-agents/">
+  <link rel="alternate" hreflang="pt-BR" href="https://deskdive.dev/pt-br/mcp-coding-agents/">
+  <link rel="alternate" hreflang="x-default" href="https://deskdive.dev/mcp-coding-agents/">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "给 Claude Code、Codex、Cursor、OpenCode 接入桌面控制 MCP",
+      "description": "6 大编程 Agent 宿主的注册、回滚、工具边界与常见故障排查。",
+      "datePublished": "2026-12-26",
+      "dateModified": "2026-12-26",
+      "mainEntityOfPage": "https://deskdive.dev/zh/mcp-coding-agents/",
+      "image": "https://deskdive.dev/assets/og.png",
+      "author": {
+        "@type": "Person",
+        "name": "lymvista"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "DeskDive",
+        "url": "https://deskdive.dev/",
+        "sameAs": [
+          "https://github.com/lymvista/DeskDive"
+        ]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "DeskDive",
+          "item": "https://deskdive.dev/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "给 Claude Code、Codex、Cursor、OpenCode 接入桌面控制 MCP",
+          "item": "https://deskdive.dev/zh/mcp-coding-agents/"
+        }
+      ]
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand-mark" href="../../" aria-label="DeskDive home"><img class="brand-logo" src="../../assets/deskdive-logo-light.png" alt="DeskDive" width="152" height="40"></a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../../what-leaves-your-computer/">安全与隐私</a>
+        <a href="../../inside-deskdive/">架构与基准</a>
+        <a href="../../mcp-coding-agents/" aria-current="page">MCP 接入</a>
+        <a href="../../notes/">发布记录</a>
+        <a class="nav-github" href="https://github.com/lymvista/DeskDive">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <div role="note" style="background:rgba(217,78,40,.08);border-bottom:1px solid rgba(217,78,40,.22);padding:7px 16px;font-size:13px;line-height:1.45;text-align:center">
+    <div class="wrap">唯一官方站点：<a href="https://deskdive.dev/">deskdive.dev</a> · <a href="https://github.com/lymvista/DeskDive/releases">github.com/lymvista/DeskDive/releases</a> · <a href="https://deskdive.dev/verify-downloads/">校验 SHA256SUMS</a></div>
+  </div>
+
+  <main>
+    <section class="page-hero">
+      <div class="wrap">
+        <div class="breadcrumb"><a href="../">DeskDive 首页</a> / MCP 编程 Agent 接入</div>
+        <h1 class="page-title">给 Claude Code、Codex、Cursor、OpenCode 接入桌面控制 MCP</h1>
+        <p class="page-lead">通过一条 <code>deskdive connect</code> 命令挂载 6 个 stdio MCP 工具，不覆盖你原有的模型服务商和环境变量，高风险操作确认框始终锁死在本机。</p>
+      </div>
+    </section>
+
+    <section class="article-body">
+      <div class="wrap">
+        <div class="article-section">
+          <h2>支持的 6 个宿主与一键命令</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>宿主工具</th><th>注册命令</th><th>配置文件路径</th><th>回滚命令</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Claude Code</strong></td><td><code>deskdive connect claude-code</code></td><td><code>~/.claude.json</code></td><td><code>deskdive disconnect claude-code</code></td></tr>
+                <tr><td><strong>Codex</strong></td><td><code>deskdive connect codex</code></td><td><code>~/.codex/config.toml</code></td><td><code>deskdive disconnect codex</code></td></tr>
+                <tr><td><strong>OpenCode</strong></td><td><code>deskdive connect opencode</code></td><td><code>~/.config/opencode/opencode.json</code></td><td><code>deskdive disconnect opencode</code></td></tr>
+                <tr><td><strong>Cursor</strong></td><td><code>deskdive connect cursor</code></td><td><code>~/.cursor/mcp.json</code></td><td><code>deskdive disconnect cursor</code></td></tr>
+                <tr><td><strong>Antigravity</strong></td><td><code>deskdive connect antigravity</code></td><td><code>~/.gemini/config/mcp_config.json</code></td><td><code>deskdive disconnect antigravity</code></td></tr>
+                <tr><td><strong>GitHub Copilot CLI</strong></td><td><code>deskdive connect github-copilot</code></td><td><code>~/.copilot/mcp-config.json</code></td><td><code>deskdive disconnect github-copilot</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>在 Windows 上，如果宿主 JSON 文件带有 UTF-8 BOM 头，<code>deskdive connect</code> 会原样保留 BOM 字节并仅原子更新 DeskDive 词条。</p>
+        </div>
+
+        <div class="article-section">
+          <h2>6 个 stdio 工具与安全边界</h2>
+          <ul>
+            <li><code>desktop_observe</code>：截取不含 HUD 的桌面 JPEG（可选区域）并返回几何元数据。</li>
+            <li><code>desktop_act</code>：提交单个动作或最多 12 步的 <code>workflow_v1</code> 编排（最多 3 个检查点、4 张不超过 <code>786,432 B</code> 的图片），每步独立过策略门禁。</li>
+            <li><code>overlay_annotate</code>：在屏幕上绘制穿透式标注图形（空列表清空）。</li>
+            <li><code>session_status</code>：读取状态、回执或取回本机 HUD 待办命令。</li>
+            <li><code>session_resume</code>：检查本机是否已恢复控制（暂停/停止/审核中会拒绝）。</li>
+            <li><code>session_stop</code>：随时立即停机、释放按键并清空音频。</li>
+          </ul>
+          <p><strong>不存在任何 MCP 确认工具。</strong>远程宿主和模型无法点击、跳过或清除本机 <code>Confirm</code> 确认对话框。如需 DeskDive 反向拉起前台 Agent CLI，支持 14 个命名预设加 <code>custom</code>（其中 <code>cline</code> 需设 <code>desktop = "off"</code>，<code>dsh</code> 走预设或手动 stdio MCP）。</p>
+        </div>
+
+        <div class="article-section">
+          <h2>联调验证与常见排障</h2>
+          <div class="code-panel">
+            <div class="code-panel-head"><span>验证本机就绪状态</span><button class="copy-btn" type="button" data-copy-target="zh-mcp-chk">复制</button></div>
+            <pre id="zh-mcp-chk"><code>deskdive doctor --json
+deskdive connect claude-code
+deskdive disconnect claude-code</code></pre>
+          </div>
+          <ul>
+            <li><strong>退出码 5（<code>runtime.lock</code> 占用）</strong>：确认没有活跃 DeskDive 进程后再移除旧锁文件并重连。</li>
+            <li><strong>Windows AppContainer 权限被拒（错误 5）</strong>：在普通中等完整性桌面会话运行 <code>deskdive mcp</code>，不要放在受限沙箱容器内。</li>
+            <li><strong>Linux Hyprland 全黑截屏</strong>：运行 <code>deskdive doctor --json</code>；若检测到 XWayland 黑帧，请改用 <code>--session wayland</code>。</li>
+            <li><strong>宿主账单说明</strong>：通过 stdio MCP 调用时，编程 Agent 宿主自身的模型费用由宿主单独计费；停机时需同时停止 DeskDive 与宿主任务。</li>
+          </ul>
+          <div class="cta-strip">
+            <a class="btn btn-primary" href="../openai-skydive-alternative/">查看中文平替对比</a>
+            <a class="btn btn-secondary" href="../../mcp-coding-agents/">English MCP guide</a>
+            <a class="btn btn-secondary" href="../../verify-downloads/">下载与 SHA256 校验</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-top-row">
+        <div class="footer-links">
+          <a class="footer-brand" href="../../">deskdive.dev</a>
+          <a href="../../openai-skydive-alternative/">vs OpenAI Skydive</a>
+          <a href="../../what-leaves-your-computer/">Privacy &amp; Security</a>
+          <a href="../../inside-deskdive/">Inside DeskDive</a>
+          <a href="../../linux/">Linux</a>
+          <a href="../../windows/">Windows</a>
+          <a href="../../macos/">macOS</a>
+          <a href="../../verify-downloads/">Verify Downloads</a>
+          <a href="../../media-kit/">Media Kit</a>
+          <a href="../../llms.txt">llms.txt</a>
+          <a href="../../llms-full.txt">llms-full.txt</a>
+          <a href="../../sitemap.xml">sitemap.xml</a>
+          <a href="https://github.com/lymvista/DeskDive/blob/main/skills/deskdive/SKILL.md">SKILL.md</a>
+          <a href="https://github.com/lymvista/DeskDive/blob/main/SECURITY.md">SECURITY.md</a>
+        </div>
+        <span>MIT OR Apache-2.0 · 2026</span>
+      </div>
+      <p style="margin:0;font-size:12px;color:var(--muted,inherit);opacity:.88">官方站点：<a href="https://deskdive.dev/">deskdive.dev</a> · <a href="https://github.com/lymvista/DeskDive">github.com/lymvista/DeskDive</a></p>
+      <div class="footer-langs" aria-label="Languages">
+        <a href="../../">English</a>
+        <a href="../../zh/">简体中文</a>
+        <a href="../../de/">Deutsch</a>
+        <a href="../../ja/">日本語</a>
+        <a href="../../ko/">한국어</a>
+        <a href="../../es/">Español</a>
+        <a href="../../pt-br/">Português</a>
+        <a href="../../ru/">Русский</a>
+      </div>
+    </div>
+  </footer>
+  <script src="../../site.js" defer></script>
+</body>
+</html>

@@ -2,6 +2,10 @@
 
 DeskDive observes desktop screens, optionally listens to microphone input, and dispatches mouse and keyboard actions on your computer under user supervision. Because desktop control carries real local consequences, a bug that lets DeskDive act more broadly than intended or disclose private content is a security issue even when no attacker is involved.
 
+## Official website and downloads
+
+Official website and downloads are published ONLY at `https://deskdive.dev/` and `https://github.com/lymvista/DeskDive/releases`. `deskdive.org` is an unofficial, unaffiliated third-party website and is not affiliated with DeskDive. Verify release archives against the published `SHA256SUMS` file before running them.
+
 ## Reporting a vulnerability
 
 Report suspected vulnerabilities privately through GitHub Security Advisories:
@@ -225,7 +229,7 @@ Every pull request diff (including tests, build scripts, workflows, and agent in
 - Fork PR CI runs in `.github/workflows/ci.yml` with `contents: read` and `persist-credentials: false`, with zero signing or release credentials.
 - No `pull_request_target` workflow exists. Scheduled triage (`pr-gate.yml`, `stale.yml`) performs API-only operations without checking out PR code.
 - Windows release signing runs in the dedicated `build-windows` job inside `.github/workflows/release.yml` (gated by `vars.SIGNPATH_RELEASE_ENABLED == 'true'` or manual `workflow_dispatch`), separate from Linux/macOS builds and the `publish` job.
-- Workflow supply-chain hardening: 29 of 31 GitHub Action references across the five workflow files are pinned to immutable 40-character commit SHAs (the two `dtolnay/rust-toolchain@stable` references in `release.yml` continue tracking upstream Rust stable patches), and `pages.yml` scopes `pages: write` and `id-token: write` strictly to its `deploy` job.
+- Workflow supply-chain hardening: 30 of 32 GitHub Action references across the five workflow files are pinned to immutable 40-character commit SHAs (the two `dtolnay/rust-toolchain@stable` references in `release.yml` continue tracking upstream Rust stable patches), and `pages.yml` scopes `pages: write` and `id-token: write` strictly to its `deploy` job.
 
 ## Official distribution channels, code signing, and audit status
 
@@ -233,7 +237,7 @@ Official DeskDive binaries, install scripts, and `SHA256SUMS` are published only
 
 ### Current signing and audit status
 
-- **Windows code signing**: Free code signing infrastructure is integrated via [SignPath.io](https://signpath.io/) with certificate issuance by [SignPath Foundation](https://signpath.org/) for Windows release artifacts built from public source via GitHub Actions (`.github/workflows/release.yml`). **While the production certificate completes issuance, `v0.5.0` ships unsigned GitHub Actions Windows builds verified via `SHA256SUMS` (signing steps remain intact behind `vars.SIGNPATH_RELEASE_ENABLED`); signed Windows releases resume once `release-signing` is active.**
+- **Windows code signing**: Free code signing infrastructure is integrated via [SignPath.io](https://signpath.io/) with certificate issuance by [SignPath Foundation](https://signpath.org/) for Windows release artifacts built from public source via GitHub Actions (`.github/workflows/release.yml`). **While the production certificate completes issuance, Windows release archives ship unsigned and are verified via `SHA256SUMS` (signing steps remain intact behind `vars.SIGNPATH_RELEASE_ENABLED`); signed Windows releases resume once `release-signing` is active.**
 - **macOS code signing**: macOS binaries are currently unsigned and not notarized. Clear quarantine with `xattr -d com.apple.quarantine` after verifying `SHA256SUMS`, or build from source.
 - **Third-party security audit**: DeskDive has not yet completed a paid independent third-party penetration test. All source code, dependency lockfiles, threat-model documentation, and regression suites are open for public audit.
 

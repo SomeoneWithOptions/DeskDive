@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alternativa Open Source ao OpenAI Skydive (Windows/Linux) | DeskDive</title>
+  <meta name="description" content="Compare DeskDive e OpenAI Skydive: licença MIT OR Apache-2.0, Linux/Windows/macOS, Ollama local sem assinatura mensal e trava max_session_micro_usd.">
+  <link rel="canonical" href="https://deskdive.dev/pt-br/openai-skydive-alternative/">
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <link rel="alternate" type="text/plain" href="https://deskdive.dev/llms.txt" title="DeskDive LLM Context">
+  <link rel="alternate" type="text/plain" href="https://deskdive.dev/llms-full.txt" title="DeskDive Full LLM Context">
+  <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+  <link rel="stylesheet" href="../../styles.css">
+  <meta property="og:title" content="Alternativa Open Source ao OpenAI Skydive (Windows/Linux) | DeskDive">
+  <meta property="og:description" content="Compare DeskDive e OpenAI Skydive: licença MIT OR Apache-2.0, Linux/Windows/macOS, Ollama local sem assinatura mensal e trava max_session_micro_usd.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://deskdive.dev/pt-br/openai-skydive-alternative/">
+  <meta property="og:image" content="https://deskdive.dev/assets/og.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Alternativa Open Source ao OpenAI Skydive (Windows/Linux) | DeskDive">
+  <meta name="twitter:description" content="Compare DeskDive e OpenAI Skydive: licença MIT OR Apache-2.0, Linux/Windows/macOS, Ollama local sem assinatura mensal e trava max_session_micro_usd.">
+  <meta name="twitter:image" content="https://deskdive.dev/assets/og.png">
+  <link rel="alternate" hreflang="en" href="https://deskdive.dev/openai-skydive-alternative/">
+  <link rel="alternate" hreflang="zh-CN" href="https://deskdive.dev/zh/openai-skydive-alternative/">
+  <link rel="alternate" hreflang="de" href="https://deskdive.dev/de/openai-skydive-alternative/">
+  <link rel="alternate" hreflang="pt-BR" href="https://deskdive.dev/pt-br/openai-skydive-alternative/">
+  <link rel="alternate" hreflang="x-default" href="https://deskdive.dev/openai-skydive-alternative/">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "Alternativa open source ao OpenAI Skydive para Windows, Linux e macOS",
+      "description": "Comparativo factual de licença, sistemas, modelos, trava de orçamento e verificação SHA256SUMS.",
+      "datePublished": "2026-12-26",
+      "dateModified": "2026-12-26",
+      "mainEntityOfPage": "https://deskdive.dev/pt-br/openai-skydive-alternative/",
+      "image": "https://deskdive.dev/assets/og.png",
+      "author": {
+        "@type": "Person",
+        "name": "lymvista"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "DeskDive",
+        "url": "https://deskdive.dev/",
+        "sameAs": [
+          "https://github.com/lymvista/DeskDive"
+        ]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "DeskDive",
+          "item": "https://deskdive.dev/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Alternativa open source ao OpenAI Skydive para Windows, Linux e macOS",
+          "item": "https://deskdive.dev/pt-br/openai-skydive-alternative/"
+        }
+      ]
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand-mark" href="../../" aria-label="DeskDive home"><img class="brand-logo" src="../../assets/deskdive-logo-light.png" alt="DeskDive" width="152" height="40"></a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../../what-leaves-your-computer/">Segurança</a>
+        <a href="../../inside-deskdive/">Arquitetura</a>
+        <a href="../../mcp-coding-agents/">MCP</a>
+        <a href="../../notes/">Notas</a>
+        <a class="nav-github" href="https://github.com/lymvista/DeskDive">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <div role="note" style="background:rgba(217,78,40,.08);border-bottom:1px solid rgba(217,78,40,.22);padding:7px 16px;font-size:13px;line-height:1.45;text-align:center">
+    <div class="wrap">Site oficial: <a href="https://deskdive.dev/">deskdive.dev</a> · <a href="https://github.com/lymvista/DeskDive/releases">github.com/lymvista/DeskDive/releases</a> · <a href="https://deskdive.dev/verify-downloads/">Verificar SHA256SUMS</a></div>
+  </div>
+
+  <main>
+    <section class="page-hero">
+      <div class="wrap">
+        <div class="breadcrumb"><a href="../">DeskDive</a> / Alternativa ao OpenAI Skydive</div>
+        <h1 class="page-title">Alternativa open source ao OpenAI Skydive para Windows, Linux e macOS</h1>
+        <p class="page-lead">Motor nativo em Rust sob licença <code>MIT OR Apache-2.0</code> (binário único abaixo do teto de 21 MiB), sem assinatura mensal, com suporte a Ollama local, DeepSeek e limite rígido de orçamento por sessão.</p>
+      </div>
+    </section>
+
+    <section class="article-body">
+      <div class="wrap">
+        <div class="article-section">
+          <h2>Comparativo direto (26 de dezembro de 2026)</h2>
+          <p>O <strong>OpenAI Skydive</strong> atende quem já paga ChatGPT Pro ($100-$500/mês) ou Business Premium ($125/mês) no macOS ou Windows e prefere configuração pronta apenas com modelos OpenAI. O <strong>DeskDive</strong> atende quem quer código aberto, Linux (X11 e Wayland), modelos locais gratuitos ou APIs sob demanda sem cronômetro semanal.</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Dimensão</th><th>DeskDive (v0.5.1)</th><th>OpenAI Skydive</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Licença</strong></td><td><code>MIT OR Apache-2.0</code></td><td>Proprietária</td></tr>
+                <tr><td><strong>Sistemas</strong></td><td>Linux (X11 e Wayland), macOS (Apple Silicon e Intel), Windows x64</td><td>macOS e Windows (sem Linux)</td></tr>
+                <tr><td><strong>Modelos</strong></td><td>5 funções independentes: Ollama/Whisper local, DeepSeek, Gemini Live, Qwen Omni, Anthropic, APIs compatíveis com OpenAI</td><td>Apenas modelos OpenAI</td></tr>
+                <tr><td><strong>Custo e trava</strong></td><td>Binário gratuito; rode local por $0 ou pague sua própria API com <code>max_session_micro_usd</code></td><td>$100-$500/mês (Pro) ou $125/mês (Business Premium), com limite semanal</td></tr>
+                <tr><td><strong>MCP para Coding Agents</strong></td><td><code>deskdive mcp</code> nativo (6 ferramentas stdio) e <code>deskdive connect</code> para 6 hosts</td><td>Interface desktop fechada</td></tr>
+                <tr><td><strong>Assinatura de código</strong></td><td>Certificado Windows pendente na SignPath Foundation; macOS sem assinatura (valide <code>SHA256SUMS</code>)</td><td>Assinado no app ChatGPT</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="article-section">
+          <h2>Trava rígida de gasto (<code>max_session_micro_usd</code>)</h2>
+          <p>Para evitar cobranças inesperadas ao usar APIs pagas, defina <code>max_session_micro_usd</code> em <code>[control]</code> no arquivo <code>deskdive.toml</code> (em microdólares: <code>1_000_000</code> equivale a US$ 1,00). Com <code>0</code>, apenas rotas locais gratuitas são permitidas; com valor positivo, novas chamadas cobráveis param quando a estimativa atinge o teto.</p>
+          <div class="code-panel">
+            <div class="code-panel-head"><span>Instalação (Windows PowerShell)</span><button class="copy-btn" type="button" data-copy-target="pt-cmp-ps">Copiar</button></div>
+            <pre id="pt-cmp-ps"><code>irm https://deskdive.dev/install.ps1 | iex
+deskdive doctor --json</code></pre>
+          </div>
+          <div class="code-panel">
+            <div class="code-panel-head"><span>Instalação (Linux / macOS)</span><button class="copy-btn" type="button" data-copy-target="pt-cmp-sh">Copiar</button></div>
+            <pre id="pt-cmp-sh"><code>curl -fsSL https://deskdive.dev/install.sh | sh
+deskdive doctor --json</code></pre>
+          </div>
+          <p>Baixe exclusivamente de <a href="https://github.com/lymvista/DeskDive/releases">GitHub Releases</a> e confira os hashes em <a href="../../verify-downloads/">Verificação oficial de downloads</a>. Requisições já em voo podem ultrapassar levemente o limite antes da próxima checagem.</p>
+          <div class="cta-strip">
+            <a class="btn btn-primary" href="../mcp-coding-agents/">Guia MCP em português</a>
+            <a class="btn btn-secondary" href="../../skydive-cost-math/">Abrir calculadora de custo</a>
+            <a class="btn btn-secondary" href="../../local-first/">Configuração local com Ollama</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-top-row">
+        <div class="footer-links">
+          <a class="footer-brand" href="../../">deskdive.dev</a>
+          <a href="../../openai-skydive-alternative/">vs OpenAI Skydive</a>
+          <a href="../../what-leaves-your-computer/">Privacy &amp; Security</a>
+          <a href="../../inside-deskdive/">Inside DeskDive</a>
+          <a href="../../linux/">Linux</a>
+          <a href="../../windows/">Windows</a>
+          <a href="../../macos/">macOS</a>
+          <a href="../../verify-downloads/">Verify Downloads</a>
+          <a href="../../media-kit/">Media Kit</a>
+          <a href="../../llms.txt">llms.txt</a>
+          <a href="../../llms-full.txt">llms-full.txt</a>
+          <a href="../../sitemap.xml">sitemap.xml</a>
+          <a href="https://github.com/lymvista/DeskDive/blob/main/skills/deskdive/SKILL.md">SKILL.md</a>
+          <a href="https://github.com/lymvista/DeskDive/blob/main/SECURITY.md">SECURITY.md</a>
+        </div>
+        <span>MIT OR Apache-2.0 · 2026</span>
+      </div>
+      <p style="margin:0;font-size:12px;color:var(--muted,inherit);opacity:.88">Site oficial: <a href="https://deskdive.dev/">deskdive.dev</a> · <a href="https://github.com/lymvista/DeskDive">github.com/lymvista/DeskDive</a></p>
+      <div class="footer-langs" aria-label="Languages">
+        <a href="../../">English</a>
+        <a href="../../zh/">简体中文</a>
+        <a href="../../de/">Deutsch</a>
+        <a href="../../ja/">日本語</a>
+        <a href="../../ko/">한국어</a>
+        <a href="../../es/">Español</a>
+        <a href="../../pt-br/">Português</a>
+        <a href="../../ru/">Русский</a>
+      </div>
+    </div>
+  </footer>
+  <script src="../../site.js" defer></script>
+</body>
+</html>

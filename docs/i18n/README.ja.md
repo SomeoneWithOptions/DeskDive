@@ -45,6 +45,8 @@
   <a href="../../docs/configuration.md"><img alt="Gemini" src="https://img.shields.io/badge/Gemini-1F242D?style=flat-square&amp;logo=googlegemini&amp;logoColor=white"></a>
 </p>
 
+<p><sub><strong>公式サイト・公式ダウンロード：</strong><a href="https://deskdive.dev/">deskdive.dev</a> と <a href="https://github.com/lymvista/DeskDive/releases">GitHub Releases</a>。</sub></p>
+
 <img alt="Google Chrome と Excalidraw を操作する DeskDive：HUD 除外、ローカル確認、即時停止" src="../../assets/deskdive-demo.gif" width="880">
 
 <sub>X11 実動デモ：HUD はフレームから除外され、リセットはローカルの <code>Confirm action?</code> で停止。Stop は <code>10.74 ms</code>、Cancel は <code>15.89 ms</code>。</sub>
@@ -72,7 +74,7 @@ Read https://raw.githubusercontent.com/lymvista/DeskDive/main/skills/deskdive/SK
 ```sh
 # Linux または macOS（Linux 配布物には Wayland 対応を同梱）
 curl -fsSL https://deskdive.dev/install.sh | sh
-# ソースからビルド（v0.5.0、Rust 1.89+、Linux は --features wayland を付与）
+# ソースからビルド（v0.5.1、Rust 1.89+、Linux は --features wayland を付与）
 cargo install --locked --git https://github.com/lymvista/DeskDive
 ```
 
@@ -89,17 +91,17 @@ deskdive doctor --json
 ```
 
 <details>
-<summary>v0.5.0 直リンクアーカイブ・SHA256SUMS 検証・初回起動メモ</summary>
+<summary>v0.5.1 直リンクアーカイブ・SHA256SUMS 検証・初回起動メモ</summary>
 
 | プラットフォーム | アーカイブ（`SHA256SUMS` 同梱） | ターゲット |
 | --- | --- | --- |
-| Windows x64 | [`deskdive-x86_64-pc-windows-msvc.zip`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/deskdive-x86_64-pc-windows-msvc.zip) | `x86_64-pc-windows-msvc` |
-| macOS Apple Silicon | [`deskdive-aarch64-apple-darwin.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/deskdive-aarch64-apple-darwin.tar.gz) | `aarch64-apple-darwin` |
-| macOS Intel | [`deskdive-x86_64-apple-darwin.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/deskdive-x86_64-apple-darwin.tar.gz) | `x86_64-apple-darwin` |
-| Linux x86_64 | [`deskdive-x86_64-unknown-linux-gnu.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/deskdive-x86_64-unknown-linux-gnu.tar.gz) | `x86_64-unknown-linux-gnu` |
-| Linux ARM64 | [`deskdive-aarch64-unknown-linux-gnu.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/deskdive-aarch64-unknown-linux-gnu.tar.gz) | `aarch64-unknown-linux-gnu` |
+| Windows x64 | [`deskdive-x86_64-pc-windows-msvc.zip`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/deskdive-x86_64-pc-windows-msvc.zip) | `x86_64-pc-windows-msvc` |
+| macOS Apple Silicon | [`deskdive-aarch64-apple-darwin.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/deskdive-aarch64-apple-darwin.tar.gz) | `aarch64-apple-darwin` |
+| macOS Intel | [`deskdive-x86_64-apple-darwin.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/deskdive-x86_64-apple-darwin.tar.gz) | `x86_64-apple-darwin` |
+| Linux x86_64 | [`deskdive-x86_64-unknown-linux-gnu.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/deskdive-x86_64-unknown-linux-gnu.tar.gz) | `x86_64-unknown-linux-gnu` |
+| Linux ARM64 | [`deskdive-aarch64-unknown-linux-gnu.tar.gz`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/deskdive-aarch64-unknown-linux-gnu.tar.gz) | `aarch64-unknown-linux-gnu` |
 
-- **Windows**：正式署名の準備中は GitHub Actions ビルドをチェックサム付きで配布します。照合先： [`SHA256SUMS`](https://github.com/lymvista/DeskDive/releases/download/v0.5.0/SHA256SUMS)
+- **Windows**：正式署名の準備中は GitHub Actions ビルドをチェックサム付きで配布します。照合先： [`SHA256SUMS`](https://github.com/lymvista/DeskDive/releases/download/v0.5.1/SHA256SUMS)
 - **macOS**：未署名・未公証です。照合後に `xattr -d com.apple.quarantine "$(command -v deskdive)"` を実行し、画面収録とアクセシビリティを許可してください。 [docs/macos.md](../../docs/macos.md)
 - **Linux X11 / Wayland**：`--features wayland` 同梱、`GLIBC 2.39`（Ubuntu 24.04）基準。KDE Plasma は初回のみ `deskdive register` が必要です。 [docs/wayland.md](../../docs/wayland.md)
 - 公式配布は GitHub Releases と `deskdive.dev` のみです。署名状況： [SECURITY.md](../../SECURITY.md#current-signing-and-audit-status)
@@ -112,7 +114,7 @@ deskdive doctor --json
 
 1. **既存コーディング Agent に MCP でデスクトップ操作を追加**：`deskdive connect claude-code`（ほか `codex`、`opencode`、`cursor`、`antigravity`、`github-copilot`；6 ツール、最大 12 ステップの `workflow_v1`）。
 2. **DeskDive から導入済み前景 Agent を起動**：`agent_shell` で 14 種のプリセットと `custom` を利用可能（各 CLI の認証を保持、`dsh` は `connect dsh` なし、`cline` は `desktop = "off"` 必須）。
-3. **ローカル Ollama でオフライン実行**：`brain` を `http://127.0.0.1:11434` に向け、既定のローカル `motor`/`verify` を維持（`deskdive.dev/local-first/`）。
+3. **ローカル Ollama でオフライン実行**：`brain` を `http://127.0.0.1:11434` に向け、`max_session_micro_usd = 0` で従量課金の外部呼び出しを遮断し、既定のローカル `motor`/`verify` を維持（[ローカル設定](https://deskdive.dev/local-first/) · [コスト上限](https://deskdive.dev/skydive-cost-math/)）。
 4. **音声・注釈・Guide モード**：画面上で対象を強調表示するだけでクリックは行いません（モード切替前は入力を注入しません）。
 
 | モード / ポリシー | 動作 | 境界 |

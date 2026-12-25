@@ -31,7 +31,7 @@
       "headline": "OpenAI Skydive Alternative for EEA, UK, Switzerland, and Linux",
       "description": "Regional access and platform comparison as of December 25, 2026.",
       "datePublished": "2026-12-16",
-      "dateModified": "2026-12-25",
+      "dateModified": "2026-12-26",
       "mainEntityOfPage": "https://deskdive.dev/openai-skydive-alternative-eu-uk/",
       "image": "https://deskdive.dev/assets/og.png",
       "author": {
@@ -41,7 +41,10 @@
       "publisher": {
         "@type": "Organization",
         "name": "DeskDive",
-        "url": "https://deskdive.dev/"
+        "url": "https://deskdive.dev/",
+        "sameAs": [
+          "https://github.com/lymvista/DeskDive"
+        ]
       }
     },
     {
@@ -79,12 +82,16 @@
     </div>
   </header>
 
+  <div role="note" style="background:rgba(217,78,40,.08);border-bottom:1px solid rgba(217,78,40,.22);padding:7px 16px;font-size:13px;line-height:1.45;text-align:center">
+    <div class="wrap">Official site: <a href="https://deskdive.dev/">deskdive.dev</a> · <a href="https://github.com/lymvista/DeskDive/releases">github.com/lymvista/DeskDive/releases</a> · <a href="https://deskdive.dev/verify-downloads/">Verify SHA256SUMS</a></div>
+  </div>
+
   <main>
     <section class="page-hero">
       <div class="wrap">
         <div class="breadcrumb"><a href="../">DeskDive</a> / EEA, UK, Switzerland &amp; Linux</div>
         <h1 class="page-title">Open-source Skydive alternative for EEA, UK, Switzerland, and Linux</h1>
-        <p class="page-lead">As of December 25, 2026, personal ChatGPT Pro and Plus access to OpenAI Skydive remains excluded in the EEA, UK, and Switzerland, and Skydive has no Linux client. DeskDive has no software region gates and runs on Linux, Windows, and macOS.</p>
+        <p class="page-lead">As of December 26, 2026, personal ChatGPT Pro and Plus access to OpenAI Skydive remains excluded in the EEA, UK, and Switzerland, and Skydive has no Linux client. DeskDive has no software region gates and runs on Linux, Windows, and macOS.</p>
       </div>
     </section>
 
@@ -94,17 +101,27 @@
           <div class="table-wrap">
             <table>
               <thead>
-                <tr><th>Constraint</th><th>DeskDive (v0.5.0)</th><th>OpenAI Skydive</th></tr>
+                <tr><th>Constraint</th><th>DeskDive (v0.5.1)</th><th>OpenAI Skydive</th></tr>
               </thead>
               <tbody>
-                <tr><td><strong>EEA, UK &amp; Switzerland</strong></td><td>Available everywhere; use loopback models or any EU-hosted API endpoint</td><td>Personal Pro/Plus excluded (Business Premium $125/mo, or Business Standard 1 hr/wk promo through Jan 2, 2027)</td></tr>
+                <tr><td><strong>EEA, UK &amp; Switzerland</strong></td><td>Available everywhere; use loopback models or any EU-hosted API endpoint</td><td>Personal Pro/Plus excluded (Business Premium $125/mo, or Business Standard 1 hr/wk promo through Jan 2, 2027 10:00 AM PT)</td></tr>
                 <tr><td><strong>Operating systems</strong></td><td>Linux (X11 and Wayland), macOS, Windows x64</td><td>macOS and Windows only (no Linux)</td></tr>
                 <tr><td><strong>Data residency</strong></td><td>Explicit per-role endpoint routing in TOML</td><td>Continuous stream to OpenAI servers</td></tr>
               </tbody>
             </table>
           </div>
+        </div>
+        <div class="article-section">
+          <h2>Practical deployment patterns for European teams</h2>
+          <ul>
+            <li><strong>On-device zero-egress setup:</strong> Bind Ollama and Whisper to <code>127.0.0.1</code> and set <code>[control] max_session_micro_usd = 0</code> so no screen capture or microphone input leaves the workstation.</li>
+            <li><strong>Regional API endpoint routing:</strong> Point <code>endpoint</code> under <code>[providers.*]</code> to an EU-hosted OpenAI-compatible gateway so data routing matches internal residency requirements.</li>
+            <li><strong>Diskless operational logging:</strong> Set <code>[logging] max_file_bytes = 0</code> to disable operational log files on disk (note that opt-in recordings, local telemetry, and exported stills have separate storage paths documented in <a href="../what-leaves-your-computer/">Privacy &amp; Security</a>).</li>
+          </ul>
+          <p><strong>Date and expiry review:</strong> Regional eligibility and holiday promo notes reflect public OpenAI documentation checked on December 26, 2026. Re-check eligibility and pricing after the Business Standard holiday promo expires on January 2, 2027 at 10:00 AM PT.</p>
           <div class="cta-strip">
             <a class="btn btn-primary" href="../local-first/">Run 100% locally</a>
+            <a class="btn btn-secondary" href="../de/openai-skydive-alternative/">Deutsche Version</a>
             <a class="btn btn-secondary" href="../what-leaves-your-computer/">Privacy &amp; Security guide</a>
           </div>
         </div>
@@ -122,6 +139,8 @@
           <a href="../inside-deskdive/">Inside DeskDive</a>
           <a href="../linux/">Linux</a>
           <a href="../windows/">Windows</a>
+          <a href="../macos/">macOS</a>
+          <a href="../verify-downloads/">Verify Downloads</a>
           <a href="../media-kit/">Media Kit</a>
           <a href="../llms.txt">llms.txt</a>
           <a href="../llms-full.txt">llms-full.txt</a>
@@ -131,6 +150,7 @@
         </div>
         <span>MIT OR Apache-2.0 · 2026</span>
       </div>
+      <p style="margin:0;font-size:12px;color:var(--muted,inherit);opacity:.88">Official site: <a href="https://deskdive.dev/">deskdive.dev</a> · <a href="https://github.com/lymvista/DeskDive">github.com/lymvista/DeskDive</a></p>
       <div class="footer-langs" aria-label="Languages">
         <a href="../">English</a>
         <a href="../zh/">简体中文</a>

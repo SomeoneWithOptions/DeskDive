@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenAI Skydive 开源平替（Windows/Linux/macOS + DeepSeek/Ollama）| DeskDive</title>
+  <meta name="description" content="DeskDive 与 OpenAI Skydive 实事对比：MIT OR Apache-2.0 开源、跨三系统原生 Rust 二进制、支持 DeepSeek 与本地 Ollama、max_session_micro_usd 硬预算熔断与 SHA256 校验。">
+  <link rel="canonical" href="https://deskdive.dev/zh/openai-skydive-alternative/">
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <link rel="alternate" type="text/plain" href="https://deskdive.dev/llms.txt" title="DeskDive LLM Context">
+  <link rel="alternate" type="text/plain" href="https://deskdive.dev/llms-full.txt" title="DeskDive Full LLM Context">
+  <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+  <link rel="stylesheet" href="../../styles.css">
+  <meta property="og:title" content="OpenAI Skydive 开源平替（Windows/Linux/macOS + DeepSeek/Ollama）| DeskDive">
+  <meta property="og:description" content="DeskDive 与 OpenAI Skydive 实事对比：MIT OR Apache-2.0 开源、跨三系统原生 Rust 二进制、支持 DeepSeek 与本地 Ollama、max_session_micro_usd 硬预算熔断与 SHA256 校验。">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://deskdive.dev/zh/openai-skydive-alternative/">
+  <meta property="og:image" content="https://deskdive.dev/assets/og.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="OpenAI Skydive 开源平替（Windows/Linux/macOS + DeepSeek/Ollama）| DeskDive">
+  <meta name="twitter:description" content="DeskDive 与 OpenAI Skydive 实事对比：MIT OR Apache-2.0 开源、跨三系统原生 Rust 二进制、支持 DeepSeek 与本地 Ollama、max_session_micro_usd 硬预算熔断与 SHA256 校验。">
+  <meta name="twitter:image" content="https://deskdive.dev/assets/og.png">
+  <link rel="alternate" hreflang="en" href="https://deskdive.dev/openai-skydive-alternative/">
+  <link rel="alternate" hreflang="zh-CN" href="https://deskdive.dev/zh/openai-skydive-alternative/">
+  <link rel="alternate" hreflang="de" href="https://deskdive.dev/de/openai-skydive-alternative/">
+  <link rel="alternate" hreflang="pt-BR" href="https://deskdive.dev/pt-br/openai-skydive-alternative/">
+  <link rel="alternate" hreflang="x-default" href="https://deskdive.dev/openai-skydive-alternative/">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "OpenAI Skydive 开源平替：支持 Windows、Linux、macOS 与任意模型",
+      "description": "DeskDive 与 OpenAI Skydive 在协议、模型、系统支持、计费熔断与代码签名上的客观对比。",
+      "datePublished": "2026-12-26",
+      "dateModified": "2026-12-26",
+      "mainEntityOfPage": "https://deskdive.dev/zh/openai-skydive-alternative/",
+      "image": "https://deskdive.dev/assets/og.png",
+      "author": {
+        "@type": "Person",
+        "name": "lymvista"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "DeskDive",
+        "url": "https://deskdive.dev/",
+        "sameAs": [
+          "https://github.com/lymvista/DeskDive"
+        ]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "DeskDive",
+          "item": "https://deskdive.dev/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "OpenAI Skydive 开源平替：支持 Windows、Linux、macOS 与任意模型",
+          "item": "https://deskdive.dev/zh/openai-skydive-alternative/"
+        }
+      ]
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand-mark" href="../../" aria-label="DeskDive home"><img class="brand-logo" src="../../assets/deskdive-logo-light.png" alt="DeskDive" width="152" height="40"></a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../../what-leaves-your-computer/">安全与隐私</a>
+        <a href="../../inside-deskdive/">架构与基准</a>
+        <a href="../../mcp-coding-agents/">MCP 接入</a>
+        <a href="../../notes/">发布记录</a>
+        <a class="nav-github" href="https://github.com/lymvista/DeskDive">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <div role="note" style="background:rgba(217,78,40,.08);border-bottom:1px solid rgba(217,78,40,.22);padding:7px 16px;font-size:13px;line-height:1.45;text-align:center">
+    <div class="wrap">唯一官方站点：<a href="https://deskdive.dev/">deskdive.dev</a> · <a href="https://github.com/lymvista/DeskDive/releases">github.com/lymvista/DeskDive/releases</a> · <a href="https://deskdive.dev/verify-downloads/">校验 SHA256SUMS</a></div>
+  </div>
+
+  <main>
+    <section class="page-hero">
+      <div class="wrap">
+        <div class="breadcrumb"><a href="../">DeskDive 首页</a> / OpenAI Skydive 开源平替</div>
+        <h1 class="page-title">OpenAI Skydive 开源平替：支持 Windows、Linux、macOS 与任意模型</h1>
+        <p class="page-lead">以 MIT OR Apache-2.0 协议开源的原生 Rust 桌面控制引擎（单一剥离二进制严格不超过 21 MiB），支持 DeepSeek、Ollama 本地离线与 MCP 编程 Agent，无订阅门槛和地区锁。</p>
+      </div>
+    </section>
+
+    <section class="article-body">
+      <div class="wrap">
+        <div class="article-section">
+          <h2>核心对比（截至 2026 年 12 月 26 日）</h2>
+          <p><strong>OpenAI Skydive</strong> 适合已订阅 ChatGPT Pro（$100-$500/月）或 Business Premium（$125/月）、只在 macOS/Windows 且不在欧洲限制区使用、希望开箱即用 OpenAI 模型的用户。<strong>DeskDive</strong> 适合希望使用开源代码、Linux（X11/Wayland）、自选模型（DeepSeek/Gemini/Qwen/Ollama）、或将桌面操作接入现有编程 Agent 的开发者。</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>对比维度</th><th>DeskDive（v0.5.1）</th><th>OpenAI Skydive</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>开源协议</strong></td><td><code>MIT OR Apache-2.0</code></td><td>闭源专有</td></tr>
+                <tr><td><strong>支持系统</strong></td><td>Linux（X11 与 Wayland）、macOS（Apple Silicon 与 Intel）、Windows x64</td><td>macOS 与 Windows（无 Linux）</td></tr>
+                <tr><td><strong>模型选择</strong></td><td>5 个可替换角色：DeepSeek、Gemini Live、Qwen Omni、Anthropic、OpenAI 兼容、本地 Ollama/Whisper、可选 CUDA 模块</td><td>仅限 OpenAI 模型</td></tr>
+                <tr><td><strong>计费与额度</strong></td><td>软件免费；可全本地 $0 运行，或按量付给自选 API 服务商，配合 <code>max_session_micro_usd</code> 硬预算熔断</td><td>ChatGPT Pro $100-$500/月 或 Business Premium $125/月（有限免期至 2027-01-02）</td></tr>
+                <tr><td><strong>地区限制</strong></td><td>无软件地区限制，可绑本地或自选区域端点</td><td>EEA、英国与瑞士暂排除个人 Plus/Pro</td></tr>
+                <tr><td><strong>编程 Agent 接入</strong></td><td>内置 <code>deskdive mcp</code>（6 个 stdio 工具），支持 <code>deskdive connect</code> 接入 6 大宿主</td><td>消费级桌面应用界面</td></tr>
+                <tr><td><strong>代码签名状态</strong></td><td>Windows 等待 SignPath Foundation 证书签发，macOS 未签名未公证（请校验 <code>SHA256SUMS</code>）</td><td>随 ChatGPT 官方客户端签名分发</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="article-section">
+          <h2>防烧钱硬预算熔断（<code>max_session_micro_usd</code>）</h2>
+          <p>接入 DeepSeek 或其他按量 API 时，可在 <code>deskdive.toml</code> 的 <code>[control]</code> 段配置会话硬预算（单位微美元，<code>1_000_000</code> 等于 $1.00）。设为 <code>0</code> 时只放行本地免费端点，配置错误也不会发出计费请求；设为正数后到达估值上限自动阻断后续计费调用。</p>
+          <div class="code-panel">
+            <div class="code-panel-head"><span>deskdive.toml（DeepSeek 规划 + 本地执行）</span><button class="copy-btn" type="button" data-copy-target="zh-cmp-toml">复制</button></div>
+            <pre id="zh-cmp-toml"><code>version = 1
+
+[providers.shared]
+kind = "deepseek-chat"
+endpoint = "https://api.deepseek.com"
+api_key_env = "DEEPSEEK_API_KEY"
+thinking = false
+
+[routing]
+speech = "disabled"
+brain = { provider = "shared", model = "deepseek-chat" }
+decide = "local"
+motor = "direct"
+verify = "os"
+
+[control]
+max_session_micro_usd = 500_000</code></pre>
+          </div>
+          <p><strong>数据与费用边界：</strong>只要把 <code>brain</code> 指向 <code>https://api.deepseek.com</code>，任务文本与按需上传的观测数据会发送到该云端服务商并按其挂牌价计费；在途请求可能在触顶前完成。需全程数据不出本机，请改用 <a href="../../local-first/">回环 Ollama 配置</a> 并将上限设为 <code>0</code>。</p>
+        </div>
+
+        <div class="article-section">
+          <h2>安装与校验</h2>
+          <div class="code-panel">
+            <div class="code-panel-head"><span>Linux / macOS 一键安装（校验 SHA256SUMS）</span><button class="copy-btn" type="button" data-copy-target="zh-cmp-sh">复制</button></div>
+            <pre id="zh-cmp-sh"><code>curl -fsSL https://deskdive.dev/install.sh | sh
+deskdive doctor --json</code></pre>
+          </div>
+          <div class="code-panel">
+            <div class="code-panel-head"><span>Windows PowerShell 安装</span><button class="copy-btn" type="button" data-copy-target="zh-cmp-ps">复制</button></div>
+            <pre id="zh-cmp-ps"><code>irm https://deskdive.dev/install.ps1 | iex
+deskdive doctor --json</code></pre>
+          </div>
+          <p>所有二进制下载仅来自 <a href="https://github.com/lymvista/DeskDive/releases">GitHub Releases</a>。签发完成前 Windows 可能弹出 SmartScreen 警告，macOS 可能弹出 Gatekeeper 提示，请先对照 <a href="../../verify-downloads/">官方下载与 SHA256 校验指南</a> 核对哈希。</p>
+          <div class="cta-strip">
+            <a class="btn btn-primary" href="../mcp-coding-agents/">查看中文 MCP 接入指南</a>
+            <a class="btn btn-secondary" href="../../skydive-cost-math/">打开费用计算器</a>
+            <a class="btn btn-secondary" href="../../what-leaves-your-computer/">查看隐私与安全矩阵</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-top-row">
+        <div class="footer-links">
+          <a class="footer-brand" href="../../">deskdive.dev</a>
+          <a href="../../openai-skydive-alternative/">vs OpenAI Skydive</a>
+          <a href="../../what-leaves-your-computer/">Privacy &amp; Security</a>
+          <a href="../../inside-deskdive/">Inside DeskDive</a>
+          <a href="../../linux/">Linux</a>
+          <a href="../../windows/">Windows</a>
+          <a href="../../macos/">macOS</a>
+          <a href="../../verify-downloads/">Verify Downloads</a>
+          <a href="../../media-kit/">Media Kit</a>
+          <a href="../../llms.txt">llms.txt</a>
+          <a href="../../llms-full.txt">llms-full.txt</a>
+          <a href="../../sitemap.xml">sitemap.xml</a>
+          <a href="https://github.com/lymvista/DeskDive/blob/main/skills/deskdive/SKILL.md">SKILL.md</a>
+          <a href="https://github.com/lymvista/DeskDive/blob/main/SECURITY.md">SECURITY.md</a>
+        </div>
+        <span>MIT OR Apache-2.0 · 2026</span>
+      </div>
+      <p style="margin:0;font-size:12px;color:var(--muted,inherit);opacity:.88">官方站点：<a href="https://deskdive.dev/">deskdive.dev</a> · <a href="https://github.com/lymvista/DeskDive">github.com/lymvista/DeskDive</a></p>
+      <div class="footer-langs" aria-label="Languages">
+        <a href="../../">English</a>
+        <a href="../../zh/">简体中文</a>
+        <a href="../../de/">Deutsch</a>
+        <a href="../../ja/">日本語</a>
+        <a href="../../ko/">한국어</a>
+        <a href="../../es/">Español</a>
+        <a href="../../pt-br/">Português</a>
+        <a href="../../ru/">Русский</a>
+      </div>
+    </div>
+  </footer>
+  <script src="../../site.js" defer></script>
+</body>
+</html>

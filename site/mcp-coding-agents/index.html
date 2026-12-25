@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DeskDive MCP | Desktop Control for Coding Agents</title>
+  <title>Desktop Control MCP Server for Claude Code, Cursor, Codex & OpenCode | DeskDive</title>
   <meta name="description" content="Connect DeskDive's 6 stdio MCP tools to Claude Code, Codex, OpenCode, Cursor, Antigravity, and GitHub Copilot CLI with local-only Confirm gating.">
   <link rel="canonical" href="https://deskdive.dev/mcp-coding-agents/">
   <link rel="icon" type="image/png" href="../assets/favicon.png">
@@ -11,7 +11,7 @@
   <link rel="alternate" type="text/plain" href="https://deskdive.dev/llms-full.txt" title="DeskDive Full LLM Context">
   <link rel="stylesheet" href="../assets/fonts/fonts.css">
   <link rel="stylesheet" href="../styles.css">
-  <meta property="og:title" content="DeskDive MCP | Desktop Control for Coding Agents">
+  <meta property="og:title" content="Desktop Control MCP Server for Claude Code, Cursor, Codex & OpenCode | DeskDive">
   <meta property="og:description" content="Connect DeskDive's 6 stdio MCP tools to Claude Code, Codex, OpenCode, Cursor, Antigravity, and GitHub Copilot CLI with local-only Confirm gating.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://deskdive.dev/mcp-coding-agents/">
@@ -19,19 +19,24 @@
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="DeskDive MCP | Desktop Control for Coding Agents">
+  <meta name="twitter:title" content="Desktop Control MCP Server for Claude Code, Cursor, Codex & OpenCode | DeskDive">
   <meta name="twitter:description" content="Connect DeskDive's 6 stdio MCP tools to Claude Code, Codex, OpenCode, Cursor, Antigravity, and GitHub Copilot CLI with local-only Confirm gating.">
   <meta name="twitter:image" content="https://deskdive.dev/assets/og.png">
+  <link rel="alternate" hreflang="en" href="https://deskdive.dev/mcp-coding-agents/">
+  <link rel="alternate" hreflang="zh-CN" href="https://deskdive.dev/zh/mcp-coding-agents/">
+  <link rel="alternate" hreflang="de" href="https://deskdive.dev/de/mcp-coding-agents/">
+  <link rel="alternate" hreflang="pt-BR" href="https://deskdive.dev/pt-br/mcp-coding-agents/">
+  <link rel="alternate" hreflang="x-default" href="https://deskdive.dev/mcp-coding-agents/">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "Article",
-      "headline": "Hands and Eyes for Your Coding Agent over stdio MCP",
+      "headline": "Desktop Control MCP Server for Claude Code, Cursor, Codex, and OpenCode",
       "description": "Register DeskDive with six coding agent hosts while preserving local-only Confirm isolation.",
-      "datePublished": "2026-12-25",
-      "dateModified": "2026-12-25",
+      "datePublished": "2026-12-26",
+      "dateModified": "2026-12-26",
       "mainEntityOfPage": "https://deskdive.dev/mcp-coding-agents/",
       "image": "https://deskdive.dev/assets/og.png",
       "author": {
@@ -41,7 +46,10 @@
       "publisher": {
         "@type": "Organization",
         "name": "DeskDive",
-        "url": "https://deskdive.dev/"
+        "url": "https://deskdive.dev/",
+        "sameAs": [
+          "https://github.com/lymvista/DeskDive"
+        ]
       }
     },
     {
@@ -56,7 +64,7 @@
         {
           "@type": "ListItem",
           "position": 2,
-          "name": "Hands and Eyes for Your Coding Agent over stdio MCP",
+          "name": "Desktop Control MCP Server for Claude Code, Cursor, Codex, and OpenCode",
           "item": "https://deskdive.dev/mcp-coding-agents/"
         }
       ]
@@ -79,11 +87,15 @@
     </div>
   </header>
 
+  <div role="note" style="background:rgba(217,78,40,.08);border-bottom:1px solid rgba(217,78,40,.22);padding:7px 16px;font-size:13px;line-height:1.45;text-align:center">
+    <div class="wrap">Official site: <a href="https://deskdive.dev/">deskdive.dev</a> · <a href="https://github.com/lymvista/DeskDive/releases">github.com/lymvista/DeskDive/releases</a> · <a href="https://deskdive.dev/verify-downloads/">Verify SHA256SUMS</a></div>
+  </div>
+
   <main>
     <section class="page-hero">
       <div class="wrap">
         <div class="breadcrumb"><a href="../">DeskDive</a> / MCP Coding Agents</div>
-        <h1 class="page-title">Hands and eyes for your coding agent</h1>
+        <h1 class="page-title">Desktop control MCP server for Claude Code, Cursor, Codex, and OpenCode</h1>
         <p class="page-lead">Connect Claude Code, Codex, OpenCode, Cursor, Antigravity, or GitHub Copilot CLI in one command while keeping destructive confirmation strictly local.</p>
       </div>
     </section>
@@ -133,6 +145,30 @@
           </div>
           <p><strong>No confirmation tool exists.</strong> Any remote MCP host or model output stays unable to click, clear, or skip a local <code>Confirm</code> dialog.</p>
           <p><strong>Batched workflows &amp; foreground shells:</strong> <code>workflow_v1</code> accepts 1 to 12 steps (max 3 checkpoints, max 4 images up to <code>786,432 B</code> JPEG) inside one bound window with per-step admission. Foreground <code>agent_shell</code> offers 14 named presets + <code>custom</code> (<code>cline</code> requires <code>desktop = "off"</code>; <code>dsh</code> uses a preset or manual stdio MCP). Note: <code>take_command=true</code> consumes one queued command (not read-only). References: <a href="https://github.com/lymvista/DeskDive/blob/main/docs/host-protocol.md">docs/host-protocol.md</a> · <a href="https://github.com/lymvista/DeskDive/blob/main/docs/configuration.md">docs/configuration.md</a> · <a href="../what-leaves-your-computer/">Privacy &amp; Security</a> · <a href="../inside-deskdive/">Architecture &amp; Benchmarks</a>.</p>
+        <div class="article-section">
+          <h2>Host-specific setup, verification, and rollback</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Host</th><th>Register</th><th>Rollback</th><th>Verification</th></tr>
+              </thead>
+              <tbody>
+                <tr id="claude-code"><td><strong>Claude Code</strong></td><td><code>deskdive connect claude-code</code></td><td><code>deskdive disconnect claude-code</code></td><td>Restart Claude Code, inspect MCP server list, invoke <code>session_status</code>.</td></tr>
+                <tr id="codex"><td><strong>Codex</strong></td><td><code>deskdive connect codex</code></td><td><code>deskdive disconnect codex</code></td><td>Verify <code>~/.codex/config.toml</code> entry and run <code>deskdive doctor --json</code>.</td></tr>
+                <tr id="opencode"><td><strong>OpenCode</strong></td><td><code>deskdive connect opencode</code></td><td><code>deskdive disconnect opencode</code></td><td>Check <code>~/.config/opencode/opencode.json</code> and call <code>desktop_observe</code>.</td></tr>
+                <tr id="cursor"><td><strong>Cursor</strong></td><td><code>deskdive connect cursor</code></td><td><code>deskdive disconnect cursor</code></td><td>Reload Cursor MCP tools and confirm all 6 tools appear.</td></tr>
+                <tr id="antigravity"><td><strong>Antigravity</strong></td><td><code>deskdive connect antigravity</code></td><td><code>deskdive disconnect antigravity</code></td><td>Reload MCP servers from <code>~/.gemini/config/mcp_config.json</code>.</td></tr>
+                <tr id="github-copilot"><td><strong>GitHub Copilot CLI</strong></td><td><code>deskdive connect github-copilot</code></td><td><code>deskdive disconnect github-copilot</code></td><td>Verify <code>~/.copilot/mcp-config.json</code> and invoke <code>session_status</code>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Common MCP troubleshooting</h3>
+          <ul>
+            <li><strong>Exit code 5 (<code>runtime.lock</code> held):</strong> Verify no active DeskDive process exists before removing a stale lock left after a hard crash, then reconnect.</li>
+            <li><strong>Windows AppContainer error 5:</strong> Run <code>deskdive mcp</code> from a normal medium-integrity desktop session rather than a sandboxed AppContainer shell.</li>
+            <li><strong><code>cline</code> foreground preset:</strong> Requires <code>desktop = "off"</code> because its ACP client ignores <code>session/new.mcpServers</code>.</li>
+            <li><strong>Separate host billing:</strong> External MCP hosts bill their own model loop independently of DeskDive; cancel both sides when stopping a task.</li>
+          </ul>
           <div class="media-card">
             <img src="../assets/deskdive-agent-flow.png" alt="Two ways to connect coding agents to DeskDive" width="1200" height="560">
             <div class="media-caption">Track A (inbound): 6 coding agents drive DeskDive over stdio MCP (6 tools, no Confirm approval tool). Track B (outbound): DeskDive launches 14 named foreground CLIs plus custom over ACP/NDJSON with shared PolicyGate and Stop safety.</div>
@@ -156,6 +192,8 @@
           <a href="../inside-deskdive/">Inside DeskDive</a>
           <a href="../linux/">Linux</a>
           <a href="../windows/">Windows</a>
+          <a href="../macos/">macOS</a>
+          <a href="../verify-downloads/">Verify Downloads</a>
           <a href="../media-kit/">Media Kit</a>
           <a href="../llms.txt">llms.txt</a>
           <a href="../llms-full.txt">llms-full.txt</a>
@@ -165,6 +203,7 @@
         </div>
         <span>MIT OR Apache-2.0 · 2026</span>
       </div>
+      <p style="margin:0;font-size:12px;color:var(--muted,inherit);opacity:.88">Official site: <a href="https://deskdive.dev/">deskdive.dev</a> · <a href="https://github.com/lymvista/DeskDive">github.com/lymvista/DeskDive</a></p>
       <div class="footer-langs" aria-label="Languages">
         <a href="../">English</a>
         <a href="../zh/">简体中文</a>

@@ -2,6 +2,8 @@
 
 > MIT OR Apache-2.0 native Rust desktop control engine for Linux (X11 and Wayland), macOS, and Windows. Single stripped binary (<= 21 MiB ceiling). Supports any AI model across 5 swappable roles, zero-CUDA offline defaults, physical takeover pause, local-only Confirm gating unreachable via MCP, 8 UI languages, 14+1 foreground agent_shell presets (cline desktop=off), guarded workflow_v1 (12 steps), and stdio MCP integration for 6 coding agent hosts.
 
+Official website and downloads are published ONLY at https://deskdive.dev/ and https://github.com/lymvista/DeskDive/releases. Disambiguation: deskdive.org is an unofficial, unaffiliated third-party website (NOT the official DeskDive site).
+
 ## Install
 - Coding agent prompt: read `https://raw.githubusercontent.com/lymvista/DeskDive/main/skills/deskdive/SKILL.md`
 - Linux / macOS: `curl -fsSL https://deskdive.dev/install.sh | sh`
@@ -13,9 +15,10 @@
 - [What Leaves Your Computer (Security and Privacy)](https://deskdive.dev/what-leaves-your-computer/): Data-flow matrix, on-disk ACLs, zeroize limits, OWASP Agentic ASI01-ASI10 mapping, reproducible tests.
 - [Inside DeskDive (Architecture and Benchmarks)](https://deskdive.dev/inside-deskdive/): 4-layer design, native Rust daemon vs Electron/script shell tradeoffs, pipeline diagram, binary sizes, separated 4-platform timings.
 - [MCP for Coding Agents](https://deskdive.dev/mcp-coding-agents/): `deskdive connect` for Claude Code, Codex, OpenCode, Cursor, Antigravity, GitHub Copilot CLI; 6 stdio tools.
-- [Linux (X11 and Wayland)](https://deskdive.dev/linux/) · [Windows 10 and 11](https://deskdive.dev/windows/)
-- [DeskDive vs OpenAI Skydive](https://deskdive.dev/openai-skydive-alternative/): Balanced comparison as of December 25, 2026.
-- [Skydive Cost Math](https://deskdive.dev/skydive-cost-math/) · [Local-First Setup](https://deskdive.dev/local-first/) · [EEA, UK, Switzerland](https://deskdive.dev/openai-skydive-alternative-eu-uk/)
+- [Linux (X11 and Wayland)](https://deskdive.dev/linux/) · [Windows 10 and 11](https://deskdive.dev/windows/) · [macOS (Apple Silicon and Intel)](https://deskdive.dev/macos/) · [Verify Downloads](https://deskdive.dev/verify-downloads/)
+- [DeskDive vs OpenAI Skydive](https://deskdive.dev/openai-skydive-alternative/) ([zh](https://deskdive.dev/zh/openai-skydive-alternative/) · [de](https://deskdive.dev/de/openai-skydive-alternative/) · [pt-BR](https://deskdive.dev/pt-br/openai-skydive-alternative/))
+- [MCP Localized Guides](https://deskdive.dev/mcp-coding-agents/) ([zh](https://deskdive.dev/zh/mcp-coding-agents/) · [de](https://deskdive.dev/de/mcp-coding-agents/) · [pt-BR](https://deskdive.dev/pt-br/mcp-coding-agents/))
+- [Skydive Cost Math & BYOM Calculator](https://deskdive.dev/skydive-cost-math/) · [Local-First & DeepSeek Setup](https://deskdive.dev/local-first/) · [EEA, UK, Switzerland](https://deskdive.dev/openai-skydive-alternative-eu-uk/)
 - [Media Kit](https://deskdive.dev/media-kit/) · [Latest Release Feed (latest.json)](https://deskdive.dev/latest.json) · [Full AI Context (llms-full.txt)](https://deskdive.dev/llms-full.txt)
 
 ## Source Docs

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DeskDive vs OpenAI Skydive | Fair Open-Source Comparison</title>
-  <meta name="description" content="Factual comparison of DeskDive v0.5.0 and OpenAI Skydive as of December 25, 2026: licensing, models, Linux support, pricing, MCP, and code-signing tradeoffs.">
+  <meta name="description" content="Factual comparison of DeskDive and OpenAI Skydive as of December 26, 2026: licensing, models, Linux support, pricing, MCP, and code-signing tradeoffs.">
   <link rel="canonical" href="https://deskdive.dev/openai-skydive-alternative/">
   <link rel="icon" type="image/png" href="../assets/favicon.png">
   <link rel="alternate" type="text/plain" href="https://deskdive.dev/llms.txt" title="DeskDive LLM Context">
@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="../assets/fonts/fonts.css">
   <link rel="stylesheet" href="../styles.css">
   <meta property="og:title" content="DeskDive vs OpenAI Skydive | Fair Open-Source Comparison">
-  <meta property="og:description" content="Factual comparison of DeskDive v0.5.0 and OpenAI Skydive as of December 25, 2026: licensing, models, Linux support, pricing, MCP, and code-signing tradeoffs.">
+  <meta property="og:description" content="Factual comparison of DeskDive and OpenAI Skydive as of December 26, 2026: licensing, models, Linux support, pricing, MCP, and code-signing tradeoffs.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://deskdive.dev/openai-skydive-alternative/">
   <meta property="og:image" content="https://deskdive.dev/assets/og.png">
@@ -20,8 +20,13 @@
   <meta property="og:image:height" content="640">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="DeskDive vs OpenAI Skydive | Fair Open-Source Comparison">
-  <meta name="twitter:description" content="Factual comparison of DeskDive v0.5.0 and OpenAI Skydive as of December 25, 2026: licensing, models, Linux support, pricing, MCP, and code-signing tradeoffs.">
+  <meta name="twitter:description" content="Factual comparison of DeskDive and OpenAI Skydive as of December 26, 2026: licensing, models, Linux support, pricing, MCP, and code-signing tradeoffs.">
   <meta name="twitter:image" content="https://deskdive.dev/assets/og.png">
+  <link rel="alternate" hreflang="en" href="https://deskdive.dev/openai-skydive-alternative/">
+  <link rel="alternate" hreflang="zh-CN" href="https://deskdive.dev/zh/openai-skydive-alternative/">
+  <link rel="alternate" hreflang="de" href="https://deskdive.dev/de/openai-skydive-alternative/">
+  <link rel="alternate" hreflang="pt-BR" href="https://deskdive.dev/pt-br/openai-skydive-alternative/">
+  <link rel="alternate" hreflang="x-default" href="https://deskdive.dev/openai-skydive-alternative/">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -29,9 +34,9 @@
     {
       "@type": "Article",
       "headline": "DeskDive vs OpenAI Skydive",
-      "description": "Balanced comparison of licensing, model flexibility, OS coverage, signing status, and tradeoffs as of December 25, 2026.",
+      "description": "Balanced comparison of licensing, model flexibility, OS coverage, signing status, and tradeoffs as of December 26, 2026.",
       "datePublished": "2026-12-15",
-      "dateModified": "2026-12-25",
+      "dateModified": "2026-12-26",
       "mainEntityOfPage": "https://deskdive.dev/openai-skydive-alternative/",
       "image": "https://deskdive.dev/assets/og.png",
       "author": {
@@ -41,7 +46,10 @@
       "publisher": {
         "@type": "Organization",
         "name": "DeskDive",
-        "url": "https://deskdive.dev/"
+        "url": "https://deskdive.dev/",
+        "sameAs": [
+          "https://github.com/lymvista/DeskDive"
+        ]
       }
     },
     {
@@ -78,6 +86,10 @@
       </nav>
     </div>
   </header>
+
+  <div role="note" style="background:rgba(217,78,40,.08);border-bottom:1px solid rgba(217,78,40,.22);padding:7px 16px;font-size:13px;line-height:1.45;text-align:center">
+    <div class="wrap">Official site: <a href="https://deskdive.dev/">deskdive.dev</a> · <a href="https://github.com/lymvista/DeskDive/releases">github.com/lymvista/DeskDive/releases</a> · <a href="https://deskdive.dev/verify-downloads/">Verify SHA256SUMS</a></div>
+  </div>
 
   <main>
     <section class="page-hero">
@@ -159,6 +171,8 @@
           <div class="cta-strip">
             <a class="btn btn-primary" href="../skydive-cost-math/">Read Skydive quota math</a>
             <a class="btn btn-secondary" href="../openai-skydive-alternative-eu-uk/">EEA, UK &amp; Switzerland notes</a>
+            <a class="btn btn-secondary" href="../macos/">macOS guide</a>
+            <a class="btn btn-secondary" href="../verify-downloads/">Verify downloads</a>
             <a class="btn btn-secondary" href="../what-leaves-your-computer/">Read Privacy &amp; Security guide</a>
           </div>
         </div>
@@ -176,6 +190,8 @@
           <a href="../inside-deskdive/">Inside DeskDive</a>
           <a href="../linux/">Linux</a>
           <a href="../windows/">Windows</a>
+          <a href="../macos/">macOS</a>
+          <a href="../verify-downloads/">Verify Downloads</a>
           <a href="../media-kit/">Media Kit</a>
           <a href="../llms.txt">llms.txt</a>
           <a href="../llms-full.txt">llms-full.txt</a>
@@ -185,6 +201,7 @@
         </div>
         <span>MIT OR Apache-2.0 · 2026</span>
       </div>
+      <p style="margin:0;font-size:12px;color:var(--muted,inherit);opacity:.88">Official site: <a href="https://deskdive.dev/">deskdive.dev</a> · <a href="https://github.com/lymvista/DeskDive">github.com/lymvista/DeskDive</a></p>
       <div class="footer-langs" aria-label="Languages">
         <a href="../">English</a>
         <a href="../zh/">简体中文</a>

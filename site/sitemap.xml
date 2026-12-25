@@ -2,242 +2,194 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://deskdive.dev/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/what-leaves-your-computer/</loc>
     <lastmod>2026-12-25</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.95</priority>
   </url>
   <url>
     <loc>https://deskdive.dev/inside-deskdive/</loc>
     <lastmod>2026-12-25</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
   </url>
   <url>
     <loc>https://deskdive.dev/mcp-coding-agents/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/linux/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/windows/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://deskdive.dev/macos/</loc>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://deskdive.dev/verify-downloads/</loc>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/openai-skydive-alternative/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/skydive-cost-math/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.85</priority>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/local-first/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.85</priority>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/openai-skydive-alternative-eu-uk/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.85</priority>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/media-kit/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/notes/</loc>
     <lastmod>2026-12-25</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://deskdive.dev/notes/v0-5-architecture/</loc>
     <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.85</priority>
   </url>
   <url>
     <loc>https://deskdive.dev/notes/v0-4-architecture/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
+    <lastmod>2026-12-19</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/notes/v0-3-and-protocol/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.65</priority>
+    <lastmod>2026-12-17</lastmod>
+  </url>
+  <url>
+    <loc>https://deskdive.dev/zh/openai-skydive-alternative/</loc>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://deskdive.dev/zh/mcp-coding-agents/</loc>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://deskdive.dev/de/openai-skydive-alternative/</loc>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://deskdive.dev/de/mcp-coding-agents/</loc>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://deskdive.dev/pt-br/openai-skydive-alternative/</loc>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://deskdive.dev/pt-br/mcp-coding-agents/</loc>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/zh/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.88</priority>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/de/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.88</priority>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/ja/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.88</priority>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/ko/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.88</priority>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/es/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.88</priority>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/pt-br/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.88</priority>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/ru/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.88</priority>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/notes/v0-5-architecture/zh-cn/</loc>
     <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.78</priority>
   </url>
   <url>
     <loc>https://deskdive.dev/notes/v0-5-architecture/de/</loc>
     <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.78</priority>
   </url>
   <url>
     <loc>https://deskdive.dev/notes/v0-5-architecture/ja/</loc>
     <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.78</priority>
   </url>
   <url>
     <loc>https://deskdive.dev/notes/v0-5-architecture/ko/</loc>
     <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.78</priority>
   </url>
   <url>
     <loc>https://deskdive.dev/notes/v0-5-architecture/es/</loc>
     <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.78</priority>
   </url>
   <url>
     <loc>https://deskdive.dev/notes/v0-5-architecture/pt-br/</loc>
     <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.78</priority>
   </url>
   <url>
     <loc>https://deskdive.dev/notes/v0-5-architecture/ru/</loc>
     <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.78</priority>
   </url>
   <url>
     <loc>https://deskdive.dev/notes/v0-4-architecture/zh-cn/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <lastmod>2026-12-19</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/notes/v0-4-architecture/ja/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <lastmod>2026-12-19</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/notes/v0-4-architecture/ko/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <lastmod>2026-12-19</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/notes/v0-4-architecture/es/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <lastmod>2026-12-19</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/notes/v0-4-architecture/pt-br/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <lastmod>2026-12-19</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/notes/v0-4-architecture/ru/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <lastmod>2026-12-19</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/notes/v0-3-and-protocol/zh-cn/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <lastmod>2026-12-17</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/notes/v0-3-and-protocol/ja/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <lastmod>2026-12-17</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/notes/v0-3-and-protocol/ko/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <lastmod>2026-12-17</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/notes/v0-3-and-protocol/es/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <lastmod>2026-12-17</lastmod>
   </url>
   <url>
     <loc>https://deskdive.dev/notes/v0-3-and-protocol/pt-br/</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <lastmod>2026-12-17</lastmod>
   </url>
 </urlset>

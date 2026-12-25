@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenAI Skydive Alternative for macOS (Apple Silicon & Intel) | DeskDive</title>
+  <meta name="description" content="Install and verify DeskDive on Apple Silicon and Intel macOS with ScreenCaptureKit, Vision OCR, TCC permission setup, and honest unsigned distribution notes.">
+  <link rel="canonical" href="https://deskdive.dev/macos/">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <link rel="alternate" type="text/plain" href="https://deskdive.dev/llms.txt" title="DeskDive LLM Context">
+  <link rel="alternate" type="text/plain" href="https://deskdive.dev/llms-full.txt" title="DeskDive Full LLM Context">
+  <link rel="stylesheet" href="../assets/fonts/fonts.css">
+  <link rel="stylesheet" href="../styles.css">
+  <meta property="og:title" content="OpenAI Skydive Alternative for macOS (Apple Silicon & Intel) | DeskDive">
+  <meta property="og:description" content="Install and verify DeskDive on Apple Silicon and Intel macOS with ScreenCaptureKit, Vision OCR, TCC permission setup, and honest unsigned distribution notes.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://deskdive.dev/macos/">
+  <meta property="og:image" content="https://deskdive.dev/assets/og.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="OpenAI Skydive Alternative for macOS (Apple Silicon & Intel) | DeskDive">
+  <meta name="twitter:description" content="Install and verify DeskDive on Apple Silicon and Intel macOS with ScreenCaptureKit, Vision OCR, TCC permission setup, and honest unsigned distribution notes.">
+  <meta name="twitter:image" content="https://deskdive.dev/assets/og.png">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "OpenAI Skydive Alternative for macOS (Apple Silicon and Intel)",
+      "description": "Installation, TCC permission paths, ScreenCaptureKit and Vision OCR diagnostics, and unsigned distribution notes.",
+      "datePublished": "2026-12-26",
+      "dateModified": "2026-12-26",
+      "mainEntityOfPage": "https://deskdive.dev/macos/",
+      "image": "https://deskdive.dev/assets/og.png",
+      "author": {
+        "@type": "Person",
+        "name": "lymvista"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "DeskDive",
+        "url": "https://deskdive.dev/",
+        "sameAs": [
+          "https://github.com/lymvista/DeskDive"
+        ]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "DeskDive",
+          "item": "https://deskdive.dev/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "OpenAI Skydive Alternative for macOS (Apple Silicon and Intel)",
+          "item": "https://deskdive.dev/macos/"
+        }
+      ]
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand-mark" href="../" aria-label="DeskDive home"><img class="brand-logo" src="../assets/deskdive-logo-light.png" alt="DeskDive" width="152" height="40"></a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../what-leaves-your-computer/">Security</a>
+        <a href="../inside-deskdive/">Inside</a>
+        <a href="../mcp-coding-agents/">MCP</a>
+        <a href="../notes/">Notes</a>
+        <a class="nav-github" href="https://github.com/lymvista/DeskDive">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <div role="note" style="background:rgba(217,78,40,.08);border-bottom:1px solid rgba(217,78,40,.22);padding:7px 16px;font-size:13px;line-height:1.45;text-align:center">
+    <div class="wrap">Official site: <a href="https://deskdive.dev/">deskdive.dev</a> · <a href="https://github.com/lymvista/DeskDive/releases">github.com/lymvista/DeskDive/releases</a> · <a href="https://deskdive.dev/verify-downloads/">Verify SHA256SUMS</a></div>
+  </div>
+
+  <main>
+    <section class="page-hero">
+      <div class="wrap">
+        <div class="breadcrumb"><a href="../">DeskDive</a> / macOS</div>
+        <h1 class="page-title">OpenAI Skydive alternative for macOS (Apple Silicon and Intel)</h1>
+        <p class="page-lead">Native Rust desktop control for Apple Silicon and Intel Macs in one stripped binary under the 21 MiB ceiling, using ScreenCaptureKit, Vision OCR, and local-only Confirm gating.</p>
+      </div>
+    </section>
+
+    <section class="article-body">
+      <div class="wrap">
+        <div class="article-section">
+          <h2>Install and verify on macOS</h2>
+          <p>Both <code>aarch64-apple-darwin</code> (Apple Silicon) and <code>x86_64-apple-darwin</code> (Intel) archives target macOS 11.0+ (<code>MACOSX_DEPLOYMENT_TARGET=11.0</code>). In release <code>v0.5.1</code>, unpacked binaries measure 14.358 MiB (Apple Silicon, <code>15,055,504 B</code>) and 15.428 MiB (Intel, <code>16,177,272 B</code>).</p>
+          <div class="code-panel">
+            <div class="code-panel-head"><span>Shell installer (detects arm64 / x86_64, verifies SHA256SUMS)</span><button class="copy-btn" type="button" data-copy-target="mac-inst">Copy</button></div>
+            <pre id="mac-inst"><code>curl -fsSL https://deskdive.dev/install.sh | sh</code></pre>
+          </div>
+          <p>For manual archive verification commands and checksum mismatch steps, see <a href="../verify-downloads/">Official Downloads &amp; Verification</a>. To build from source with Rust 1.89+, run <code>cargo install --locked --git https://github.com/lymvista/DeskDive --tag v0.5.1</code>.</p>
+          <div class="callout">
+            <strong>Unsigned macOS binary notice</strong>
+            <p>macOS release archives are currently unsigned and not notarized. Gatekeeper may prompt when running a downloaded binary. Always verify <code>SHA256SUMS</code> first before removing quarantine attributes or authorizing execution.</p>
+          </div>
+        </div>
+
+        <div class="article-section">
+          <h2>Grant required TCC permissions</h2>
+          <p>DeskDive needs three macOS privacy permissions so it can read pixels, inspect accessibility trees, post guarded actions, and detect operator input to pause automation immediately:</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Permission</th><th>macOS 27 label note</th><th>What it enables</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Accessibility</strong></td><td>Device Control and Data Access</td><td>AX tree queries and guarded mouse/keyboard actuation</td></tr>
+                <tr><td><strong>Screen Recording</strong></td><td>Screen and System Audio Recording</td><td>ScreenCaptureKit capture (returns blank frames if denied)</td></tr>
+                <tr><td><strong>Input Monitoring</strong></td><td>Input Monitoring</td><td><code>QuartzEventTap</code> physical takeover detection</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p><strong>Terminal vs SSH check:</strong> Always grant permissions and run <code>deskdive doctor --json</code> inside a logged-in GUI Terminal session. Pure SSH subprocesses often report missing screen recording access even when the desktop user already enabled it. Quit and reopen your Terminal app after toggling a privacy switch.</p>
+        </div>
+
+        <div class="article-section">
+          <h2>Capture diagnostics and measured Apple M4 checks</h2>
+          <div class="code-panel">
+            <div class="code-panel-head"><span>Check macOS capabilities and observe readiness</span><button class="copy-btn" type="button" data-copy-target="mac-doc">Copy</button></div>
+            <pre id="mac-doc"><code>deskdive doctor --json
+deskdive self-check</code></pre>
+          </div>
+          <ul>
+            <li><strong>Native ScreenCaptureKit scaling:</strong> Downscaling requests reduced dimensions directly from ScreenCaptureKit when supported.</li>
+            <li><strong>Vision OCR timing:</strong> Measured at <strong>60.7 ms</strong> release on Apple M4 (budget 300 ms, revision <code>066d12e</code>).</li>
+            <li><strong>Physical takeover timing:</strong> 5.57 to 10.63 ms p50 release across 5 hardware takeover cases on Apple M4; synthetic <code>QuartzEventTap</code> release measured 5.61 ms during a simulated AX stall.</li>
+            <li><strong>Common pitfall:</strong> macOS exposes system aliases such as <code>/tmp -> private/tmp</code> and <code>/var -> private/var</code>. If a custom path or socket fails permission checks, inspect the resolved canonical directory in <code>doctor --json</code>.</li>
+          </ul>
+          <div class="cta-strip">
+            <a class="btn btn-primary" href="https://github.com/lymvista/DeskDive/blob/main/docs/macos.md">Read docs/macos.md</a>
+            <a class="btn btn-secondary" href="../mcp-coding-agents/">Connect MCP coding agents</a>
+            <a class="btn btn-secondary" href="../verify-downloads/">Verify SHA256SUMS</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-top-row">
+        <div class="footer-links">
+          <a class="footer-brand" href="../">deskdive.dev</a>
+          <a href="../openai-skydive-alternative/">vs OpenAI Skydive</a>
+          <a href="../what-leaves-your-computer/">Privacy &amp; Security</a>
+          <a href="../inside-deskdive/">Inside DeskDive</a>
+          <a href="../linux/">Linux</a>
+          <a href="../windows/">Windows</a>
+          <a href="../macos/">macOS</a>
+          <a href="../verify-downloads/">Verify Downloads</a>
+          <a href="../media-kit/">Media Kit</a>
+          <a href="../llms.txt">llms.txt</a>
+          <a href="../llms-full.txt">llms-full.txt</a>
+          <a href="../sitemap.xml">sitemap.xml</a>
+          <a href="https://github.com/lymvista/DeskDive/blob/main/skills/deskdive/SKILL.md">SKILL.md</a>
+          <a href="https://github.com/lymvista/DeskDive/blob/main/SECURITY.md">SECURITY.md</a>
+        </div>
+        <span>MIT OR Apache-2.0 · 2026</span>
+      </div>
+      <p style="margin:0;font-size:12px;color:var(--muted,inherit);opacity:.88">Official site: <a href="https://deskdive.dev/">deskdive.dev</a> · <a href="https://github.com/lymvista/DeskDive">github.com/lymvista/DeskDive</a></p>
+      <div class="footer-langs" aria-label="Languages">
+        <a href="../">English</a>
+        <a href="../zh/">简体中文</a>
+        <a href="../de/">Deutsch</a>
+        <a href="../ja/">日本語</a>
+        <a href="../ko/">한국어</a>
+        <a href="../es/">Español</a>
+        <a href="../pt-br/">Português</a>
+        <a href="../ru/">Русский</a>
+      </div>
+    </div>
+  </footer>
+  <script src="../site.js" defer></script>
+</body>
+</html>

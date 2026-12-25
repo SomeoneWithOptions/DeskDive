@@ -1645,3 +1645,79 @@ td strong {
     display: none;
   }
 }
+
+/* Client-side BYOM budget calculator (/skydive-cost-math/) */
+.cost-calc-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 18px;
+}
+.cost-preset-btn {
+  padding: 7px 12px;
+  font-size: 13px;
+}
+.cost-preset-btn[aria-pressed="true"] {
+  border-color: var(--accent-rust);
+  color: var(--accent-rust);
+  background: var(--bg-stone);
+}
+.cost-calc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.cost-calc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+.cost-calc-field input {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: var(--bg-white);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 14px;
+}
+.cost-calc-field input:focus {
+  outline: 2px solid var(--accent-rust);
+  outline-offset: 1px;
+}
+.cost-calc-out {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: var(--bg-stone);
+  margin-bottom: 14px;
+}
+.cost-calc-label {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+.cost-calc-out strong {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  color: var(--ink-primary);
+}
+.cost-calc-note {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+@media (max-width: 720px) {
+  .cost-calc-grid,
+  .cost-calc-out {
+    grid-template-columns: 1fr;
+  }
+}

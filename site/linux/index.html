@@ -3,24 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DeskDive for Linux | X11 and Wayland Native Rust Engine</title>
-  <meta name="description" content="Standalone Linux x86_64 and ARM64 builds with X11 MIT-SHM capture (5.74 ms p50), Wayland compositor support, and fail-closed safety reporting.">
+  <title>OpenAI Skydive Alternative for Linux (X11 and Wayland) | DeskDive</title>
+  <meta name="description" content="Standalone Linux x86_64 and ARM64 builds under the 21 MiB ceiling with X11 MIT-SHM capture, XWayland diagnostics, Wayland compositor recovery, and fail-closed safety.">
   <link rel="canonical" href="https://deskdive.dev/linux/">
   <link rel="icon" type="image/png" href="../assets/favicon.png">
   <link rel="alternate" type="text/plain" href="https://deskdive.dev/llms.txt" title="DeskDive LLM Context">
   <link rel="alternate" type="text/plain" href="https://deskdive.dev/llms-full.txt" title="DeskDive Full LLM Context">
   <link rel="stylesheet" href="../assets/fonts/fonts.css">
   <link rel="stylesheet" href="../styles.css">
-  <meta property="og:title" content="DeskDive for Linux | X11 and Wayland Native Rust Engine">
-  <meta property="og:description" content="Standalone Linux x86_64 and ARM64 builds with X11 MIT-SHM capture (5.74 ms p50), Wayland compositor support, and fail-closed safety reporting.">
+  <meta property="og:title" content="OpenAI Skydive Alternative for Linux (X11 and Wayland) | DeskDive">
+  <meta property="og:description" content="Standalone Linux x86_64 and ARM64 builds under the 21 MiB ceiling with X11 MIT-SHM capture, XWayland diagnostics, Wayland compositor recovery, and fail-closed safety.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://deskdive.dev/linux/">
   <meta property="og:image" content="https://deskdive.dev/assets/og.png">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="DeskDive for Linux | X11 and Wayland Native Rust Engine">
-  <meta name="twitter:description" content="Standalone Linux x86_64 and ARM64 builds with X11 MIT-SHM capture (5.74 ms p50), Wayland compositor support, and fail-closed safety reporting.">
+  <meta name="twitter:title" content="OpenAI Skydive Alternative for Linux (X11 and Wayland) | DeskDive">
+  <meta name="twitter:description" content="Standalone Linux x86_64 and ARM64 builds under the 21 MiB ceiling with X11 MIT-SHM capture, XWayland diagnostics, Wayland compositor recovery, and fail-closed safety.">
   <meta name="twitter:image" content="https://deskdive.dev/assets/og.png">
   <script type="application/ld+json">
 {
@@ -28,10 +28,10 @@
   "@graph": [
     {
       "@type": "Article",
-      "headline": "DeskDive on Linux (X11 and Wayland)",
-      "description": "Installation, compositor matrix, benchmarks, and fail-closed Wayland boundaries.",
-      "datePublished": "2026-12-25",
-      "dateModified": "2026-12-25",
+      "headline": "OpenAI Skydive Alternative for Linux (X11 and Wayland)",
+      "description": "Install-to-first-observation guide, XWayland black-frame diagnostics, compositor matrix, and recovery steps.",
+      "datePublished": "2026-12-26",
+      "dateModified": "2026-12-26",
       "mainEntityOfPage": "https://deskdive.dev/linux/",
       "image": "https://deskdive.dev/assets/og.png",
       "author": {
@@ -41,7 +41,10 @@
       "publisher": {
         "@type": "Organization",
         "name": "DeskDive",
-        "url": "https://deskdive.dev/"
+        "url": "https://deskdive.dev/",
+        "sameAs": [
+          "https://github.com/lymvista/DeskDive"
+        ]
       }
     },
     {
@@ -56,7 +59,7 @@
         {
           "@type": "ListItem",
           "position": 2,
-          "name": "DeskDive on Linux (X11 and Wayland)",
+          "name": "OpenAI Skydive Alternative for Linux (X11 and Wayland)",
           "item": "https://deskdive.dev/linux/"
         }
       ]
@@ -79,45 +82,65 @@
     </div>
   </header>
 
+  <div role="note" style="background:rgba(217,78,40,.08);border-bottom:1px solid rgba(217,78,40,.22);padding:7px 16px;font-size:13px;line-height:1.45;text-align:center">
+    <div class="wrap">Official site: <a href="https://deskdive.dev/">deskdive.dev</a> · <a href="https://github.com/lymvista/DeskDive/releases">github.com/lymvista/DeskDive/releases</a> · <a href="https://deskdive.dev/verify-downloads/">Verify SHA256SUMS</a></div>
+  </div>
+
   <main>
     <section class="page-hero">
       <div class="wrap">
         <div class="breadcrumb"><a href="../">DeskDive</a> / Linux</div>
-        <h1 class="page-title">DeskDive on Linux (X11 and Wayland)</h1>
-        <p class="page-lead">Official Linux release archives include both X11 and <code>--features wayland</code> in one ~17.0 MiB stripped Rust binary, with honest per-compositor capability reporting.</p>
+        <h1 class="page-title">OpenAI Skydive alternative for Linux (X11 and Wayland)</h1>
+        <p class="page-lead">Official Linux release archives include both X11 and <code>--features wayland</code> in one stripped native Rust binary under the 21 MiB ceiling, with honest per-compositor diagnostics and fail-closed safety reporting.</p>
       </div>
     </section>
 
     <section class="article-body">
       <div class="wrap">
         <div class="article-section">
-          <h2>Install on Linux (x86_64 and ARM64)</h2>
+          <h2>Install to first observation</h2>
           <div class="code-panel">
-            <div class="code-panel-head"><span>Shell installer (verifies SHA256SUMS)</span><button class="copy-btn" type="button" data-copy-target="lin-cmd">Copy</button></div>
-            <pre id="lin-cmd"><code>curl -fsSL https://deskdive.dev/install.sh | sh</code></pre>
+            <div class="code-panel-head"><span>Shell installer (x86_64 and ARM64, verifies SHA256SUMS)</span><button class="copy-btn" type="button" data-copy-target="lin-cmd">Copy</button></div>
+            <pre id="lin-cmd"><code>curl -fsSL https://deskdive.dev/install.sh | sh
+deskdive doctor --json
+deskdive self-check</code></pre>
           </div>
-          <p>To compile without D-Bus or AT-SPI2 crates, build from source with <code>cargo build --release --no-default-features</code> (16.173 MiB stripped on x86_64).</p>
+          <p>Official <code>v0.5.1</code> unpacked Linux binaries measure <strong>17.868 MiB</strong> (x86_64, <code>18,736,048 B</code>) and <strong>16.008 MiB</strong> (ARM64, <code>16,785,912 B</code>) with <code>--features wayland</code>. To compile without D-Bus or AT-SPI2 crates, build from source with <code>cargo build --release --no-default-features</code>.</p>
         </div>
 
         <div class="article-section">
-          <h2>X11 vs native Wayland status</h2>
+          <h2>Diagnose session and XWayland black frames</h2>
+          <div class="code-panel">
+            <div class="code-panel-head"><span>Example doctor check (explicit Wayland override)</span><button class="copy-btn" type="button" data-copy-target="lin-wl">Copy</button></div>
+            <pre id="lin-wl"><code># Inspect detected display backend, capture health, and confirmation availability
+deskdive doctor --json
+
+# Force native Wayland if Hyprland/Sway returns an all-black XWayland frame
+deskdive doctor --session wayland --json</code></pre>
+          </div>
+          <p>Starting in <code>v0.5.1</code>, <code>deskdive doctor</code> queries the <code>XWAYLAND</code> extension and flags all-black XWayland captures with guidance to switch to <code>--session wayland</code>, even if <code>--session x11</code> was passed explicitly.</p>
+        </div>
+
+        <div class="article-section">
+          <h2>X11 vs native Wayland status and recovery</h2>
           <div class="table-wrap">
             <table>
               <thead>
-                <tr><th>Environment</th><th>Observation and HUD</th><th>Input and confirmation</th></tr>
+                <tr><th>Environment</th><th>Observation and HUD</th><th>Input, confirmation, and recovery</th></tr>
               </thead>
               <tbody>
-                <tr><td><strong>X11 (incl. XWayland)</strong></td><td><code>MIT-SHM</code> capture (5.74 ms p50), click-through HUD, AT-SPI2 semantic provider.</td><td>Full actuation, physical takeover pause (48.15 us XKB release), and local Confirm.</td></tr>
-                <tr><td><strong>KDE KWin Wayland</strong></td><td><code>ScreenShot2</code> (21.24 ms median); run <code>deskdive register</code> once for desktop authorization.</td><td>HUD visible; native input and trusted confirmation stay fail-closed (<code>confirmation_available: false</code>).</td></tr>
-                <tr><td><strong>Sway (wlroots)</strong></td><td><code>grim</code> capture; <code>wlr-layer-shell</code> HUD visible.</td><td>Capture-only unless hardware <code>evdev</code> monitoring is active.</td></tr>
-                <tr><td><strong>GNOME Shell Wayland</strong></td><td>Portal/ScreenShot path; no <code>wlr-layer-shell</code> overlay.</td><td>Capture-only; Frame Tap unavailable when HUD is not visible.</td></tr>
+                <tr><td><strong>X11 (native)</strong></td><td><code>MIT-SHM</code> capture (5.74 ms p50), click-through HUD, AT-SPI2 semantic provider.</td><td>Full actuation, physical takeover pause (48.15 us XKB release), and local Confirm.</td></tr>
+                <tr><td><strong>KDE KWin Wayland</strong></td><td><code>ScreenShot2</code> (21.24 ms median).</td><td>Run <code>deskdive register</code> once for desktop authorization; native input and trusted confirmation stay fail-closed (<code>confirmation_available: false</code>).</td></tr>
+                <tr><td><strong>Sway / Hyprland (wlroots)</strong></td><td><code>grim</code> capture; <code>wlr-layer-shell</code> HUD visible.</td><td>Pass <code>--session wayland</code> if XWayland produces black frames; capture-only unless hardware <code>evdev</code> monitoring is active.</td></tr>
+                <tr><td><strong>GNOME Shell Wayland</strong></td><td>Portal/ScreenShot path; no <code>wlr-layer-shell</code> overlay.</td><td>Re-authorize via Portal if a session token expires; capture-only with Frame Tap unavailable.</td></tr>
               </tbody>
             </table>
           </div>
-          <p>On native Wayland compositors where full-source app-exclusion coverage is unavailable, configuring a nonempty <code>[privacy] excluded_apps</code> list fails closed rather than publishing unverified pixels.</p>
+          <p>On native Wayland compositors where full-source app-exclusion coverage is unavailable, configuring a nonempty <code>[privacy] excluded_apps</code> list fails closed rather than publishing unverified pixels. Check <a href="../verify-downloads/">Verify Downloads</a> for checksums and <a href="https://github.com/lymvista/DeskDive/blob/main/docs/wayland.md">docs/wayland.md</a> for compositor setup.</p>
           <div class="cta-strip">
             <a class="btn btn-primary" href="https://github.com/lymvista/DeskDive/blob/main/docs/wayland.md">Read docs/wayland.md</a>
             <a class="btn btn-secondary" href="../what-leaves-your-computer/">Privacy &amp; Security guide</a>
+            <a class="btn btn-secondary" href="../mcp-coding-agents/">Connect MCP hosts</a>
           </div>
         </div>
       </div>
@@ -134,6 +157,8 @@
           <a href="../inside-deskdive/">Inside DeskDive</a>
           <a href="../linux/">Linux</a>
           <a href="../windows/">Windows</a>
+          <a href="../macos/">macOS</a>
+          <a href="../verify-downloads/">Verify Downloads</a>
           <a href="../media-kit/">Media Kit</a>
           <a href="../llms.txt">llms.txt</a>
           <a href="../llms-full.txt">llms-full.txt</a>
@@ -143,6 +168,7 @@
         </div>
         <span>MIT OR Apache-2.0 · 2026</span>
       </div>
+      <p style="margin:0;font-size:12px;color:var(--muted,inherit);opacity:.88">Official site: <a href="https://deskdive.dev/">deskdive.dev</a> · <a href="https://github.com/lymvista/DeskDive">github.com/lymvista/DeskDive</a></p>
       <div class="footer-langs" aria-label="Languages">
         <a href="../">English</a>
         <a href="../zh/">简体中文</a>
