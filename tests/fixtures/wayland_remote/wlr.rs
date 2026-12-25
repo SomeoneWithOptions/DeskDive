@@ -1030,3 +1030,67 @@ async fn live_takeover_releases_a_held_button() {
         assert!(took <= 100);
     }
 }
+
+/// Type a long text until a person touches a real device, three times. Run it
+/// in a nested Hyprland with read access to `/dev/input`. `DESKDIVE_LIVE_LOG`
+/// is the file that the focused window writes its input to.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore]
+async fn live_takeover_stops_typing() {
+    use futures::StreamExt;
+    let log = std::env::var("DESKDIVE_LIVE_LOG").unwrap();
+    let typed = || std::fs::metadata(&log).unwrap().len();
+    let desktop = WaylandDesktop::with_settings(&crate::config::ControlSettings {
+        wayland_input: true,
+        wayland_monitor: true,
+        ..Default::default()
+    })
+    .unwrap();
+    let mut events = desktop.events();
+    assert!(desktop.capabilities().input_injection, "no evdev access");
+    let text = "The quick brown fox jumps over it ".repeat(20_000);
+    for round in 1..=3 {
+        println!("{round}/3: hands off for a moment.");
+        while tokio::time::timeout(Duration::from_secs(1), events.next())
+            .await
+            .is_ok()
+        {}
+        let frame = desktop.observe(Default::default()).await.unwrap();
+        let before = typed();
+        let token = CancellationToken::new();
+        let mut typing = std::pin::pin!(desktop.apply_paced(
+            frame.observation_id,
+            Primitive::Text(text.clone()),
+            crate::control::ActionPacing::Fast,
+            token.clone(),
+        ));
+        println!("{round}/3: typing. Press or hold a key now, for example Shift.");
+        let event = tokio::select! {
+            result = &mut typing => panic!("typing ended without a takeover: {result:?}"),
+            event = events.next() => event.unwrap().unwrap(),
+        };
+        token.cancel();
+        assert!(typing.await.is_err());
+        desktop.release_all_inputs().await.unwrap();
+        let mut now: libc::timespec = unsafe { std::mem::zeroed() };
+        // SAFETY: the pointer addresses one writable timespec.
+        assert_eq!(
+            unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, &mut now) },
+            0
+        );
+        let now = now.tv_sec as u32 * 1000 + now.tv_nsec as u32 / 1_000_000;
+        let took = now.wrapping_sub(event.server_time_ms.unwrap());
+        assert!(desktop.held_inputs().unwrap().clear());
+        // The window may still be reading what was sent before.
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        let stopped = typed();
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        println!(
+            "{round}/3: stopped after {took} ms, {} characters typed",
+            stopped - before
+        );
+        assert!(stopped > before, "nothing was typed");
+        assert_eq!(typed(), stopped, "typing went on");
+        assert!(took <= 100);
+    }
+}
