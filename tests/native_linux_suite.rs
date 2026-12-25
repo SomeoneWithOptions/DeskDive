@@ -1,7 +1,7 @@
 #![cfg(target_os = "linux")]
 
 #[cfg(feature = "wayland")]
-use deskdive::desktop;
+use deskdive::{desktop, privilege};
 #[cfg(feature = "wayland")]
 use futures::StreamExt;
 use std::process::Command;

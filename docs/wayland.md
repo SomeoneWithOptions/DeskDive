@@ -77,6 +77,8 @@ On Linux without `ffmpeg` on `PATH`, `deskdive record start --json` returns `err
 
 - `[control] wayland_restore_token = true` (default `false`) stores only the ScreenCast selection token in private user storage so repeated captures can skip re-selecting the screen. Turning it off performs zero token file I/O. Restoring a selection grants zero input or approval authority.
 - `[control] wayland_monitor = true` (default `false`) enables opt-in read-only evdev monitoring for physical interruption detection and deduplication. Without verified hardware `/dev/input/event*` monitoring on a live native compositor, Wayland stays strictly capture-only.
+  - Reading those devices needs the `input` group. Do not add your user to it or add a udev ACL: every app you run could then read your keystrokes. On Omarchy, `scripts/install-omarchy.sh` installs a build as `/usr/local/bin/deskdive`, owned by `root:input` with mode 2755. DeskDive drops the group at startup, raises it only on a short-lived thread while opening a device, and never passes it to the programs it starts. `scripts/install-omarchy.sh --uninstall` removes it. `deskdive doctor` shows where the access comes from.
+  - The system ignores `LD_LIBRARY_PATH`, `LD_PRELOAD` and `TMPDIR` for this install, and removes them for the programs DeskDive starts.
 - `[control] wayland_input = true` (default `false`) enables opt-in RemoteDesktop portal input experiments; hold-release and confirmation stay gated unless the compositor verifies both input injection and physical origin.
 
 ## KDE Plasma registration

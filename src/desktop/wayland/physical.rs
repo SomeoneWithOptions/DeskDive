@@ -11,6 +11,7 @@ use std::time::Duration;
 use crate::desktop::{
     DesktopError, InputEvent, InputKind, InputSource, InterventionSource, MouseButton,
 };
+use crate::privilege;
 use futures::stream::{self, BoxStream, SelectAll, StreamExt};
 use tokio::io::{Interest, unix::AsyncFd};
 use tokio::time::Instant;
@@ -157,7 +158,7 @@ fn evdev(path: &Path) -> io::Result<Option<Device>> {
     if group.is_empty() {
         return Ok(None);
     }
-    let file = open_read_only(path)?;
+    let file = privilege::open(path, open_read_only)?;
     let opened = file.metadata()?;
     if opened.ino() != node.ino() || opened.rdev() != node.rdev() {
         return Err(io::Error::other("evdev node replaced during open"));

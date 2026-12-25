@@ -7,6 +7,8 @@ use std::{
     time::Duration,
 };
 
+#[cfg(all(target_os = "linux", feature = "wayland"))]
+use deskdive::privilege::InputAccess;
 use deskdive::{
     config::{AppConfig, CredentialsStore, EnvFileStore},
     desktop::{Capabilities, CaptureRequest},
@@ -471,6 +473,7 @@ fn wayland_input_monitor(
     report: &mut Report,
     enabled: bool,
     probe: impl FnOnce() -> io::Result<usize>,
+    access: impl FnOnce() -> InputAccess,
 ) {
     if !enabled {
         report.check(
@@ -487,23 +490,39 @@ fn wayland_input_monitor(
     }) {
         Ok(count) => {
             let noun = if count == 1 { "device" } else { "devices" };
+            let access = match access() {
+                InputAccess::Setgid => "Access: setgid binary, not shared with other apps",
+                InputAccess::Group => {
+                    "Warning: access comes from input group membership, so every app you run can read your keystrokes. Prefer scripts/install-omarchy.sh"
+                }
+                InputAccess::Shared => {
+                    "Warning: access comes from device permissions such as a udev ACL, so every app you run can read your keystrokes. Prefer scripts/install-omarchy.sh"
+                }
+                InputAccess::Missing => "Access: source unknown",
+            };
             report.check(
                 "Wayland input monitor",
                 true,
-                format!("{count} readable evdev {noun} (verified Escape key, read-only probe, live takeover unverified)"),
+                format!("{count} readable evdev {noun} (verified Escape key, read-only probe, live takeover unverified). {access}"),
                 "",
             );
         }
         Err(err) => {
             let fix = if err.kind() == io::ErrorKind::PermissionDenied {
-                "grant read access to /dev/input/event* (for example, add your user to the input group or configure a local udev ACL) for [control] wayland_monitor = true"
+                "install with scripts/install-omarchy.sh so that only DeskDive can read /dev/input/event* (joining the input group or adding a udev ACL also works, but lets every app you run read your keystrokes)"
             } else {
                 "attach a physical keyboard readable under /dev/input/event* or set [control] wayland_monitor = false"
+            };
+            let access = match access() {
+                InputAccess::Setgid => "setgid binary",
+                InputAccess::Group => "input group membership",
+                InputAccess::Shared => "device permissions",
+                InputAccess::Missing => "missing",
             };
             report.check(
                 "Wayland input monitor",
                 false,
-                format!("Wayland evdev: {err}"),
+                format!("Wayland evdev: {err} (access: {access})"),
                 fix,
             );
         }
@@ -530,6 +549,7 @@ fn wayland_input_checks(report: &mut Report, enabled: bool) {
         report,
         enabled,
         deskdive::desktop::wayland::probe_evdev_monitor,
+        deskdive::privilege::input_access,
     );
     #[cfg(not(feature = "wayland"))]
     report.check(
@@ -1502,12 +1522,15 @@ mod tests {
     #[cfg(all(target_os = "linux", feature = "wayland"))]
     #[test]
     fn wayland_input_monitor_skips_probe_when_disabled_and_reports_readiness() {
-        use super::{Report, io, wayland_input_monitor};
+        use super::{InputAccess, Report, io, wayland_input_monitor};
 
         let mut report = Report::default();
-        wayland_input_monitor(&mut report, false, || {
-            panic!("disabled wayland_monitor must not touch /dev/input")
-        });
+        wayland_input_monitor(
+            &mut report,
+            false,
+            || panic!("disabled wayland_monitor must not touch /dev/input"),
+            || panic!("disabled wayland_monitor must not touch /dev/input"),
+        );
         let [disabled] = report.0.as_slice() else {
             panic!("expected one check")
         };
@@ -1528,7 +1551,7 @@ mod tests {
         );
 
         let mut report = Report::default();
-        wayland_input_monitor(&mut report, true, || Ok(0));
+        wayland_input_monitor(&mut report, true, || Ok(0), || InputAccess::Setgid);
         assert!(!report.0[0].ok);
 
         for (count, expected_word) in [
@@ -1536,7 +1559,7 @@ mod tests {
             (8, "8 readable evdev devices "),
         ] {
             let mut report = Report::default();
-            wayland_input_monitor(&mut report, true, || Ok(count));
+            wayland_input_monitor(&mut report, true, || Ok(count), || InputAccess::Setgid);
             let json = serde_json::to_value(&report.0[0]).unwrap();
             assert_eq!(json["ok"], true);
             assert!(json["detail"].as_str().unwrap().contains(expected_word));
@@ -1544,9 +1567,12 @@ mod tests {
         }
 
         let mut report = Report::default();
-        wayland_input_monitor(&mut report, true, || {
-            Err(io::Error::from(io::ErrorKind::PermissionDenied))
-        });
+        wayland_input_monitor(
+            &mut report,
+            true,
+            || Err(io::Error::from(io::ErrorKind::PermissionDenied)),
+            || InputAccess::Missing,
+        );
         let json = serde_json::to_value(&report.0[0]).unwrap();
         assert_eq!(json["ok"], false);
         assert!(
@@ -1555,12 +1581,31 @@ mod tests {
                 .unwrap()
                 .starts_with("Wayland evdev:")
         );
-        assert!(json["fix"].as_str().unwrap().contains("input group"));
+        assert!(json["detail"].as_str().unwrap().contains("access: missing"));
+        let fix = json["fix"].as_str().unwrap();
+        assert!(fix.contains("scripts/install-omarchy.sh"));
+        assert!(fix.contains("lets every app you run read your keystrokes"));
+
+        for (access, expected, warns) in [
+            (InputAccess::Setgid, "setgid binary", false),
+            (InputAccess::Group, "input group membership", true),
+            (InputAccess::Shared, "udev ACL", true),
+        ] {
+            let mut report = Report::default();
+            wayland_input_monitor(&mut report, true, || Ok(1), || access);
+            let json = serde_json::to_value(&report.0[0]).unwrap();
+            let detail = json["detail"].as_str().unwrap();
+            assert!(detail.contains(expected), "{detail}");
+            assert_eq!(detail.contains("Warning:"), warns, "{detail}");
+        }
 
         let mut report = Report::default();
-        wayland_input_monitor(&mut report, true, || {
-            Err(io::Error::other("no verified evdev Escape key"))
-        });
+        wayland_input_monitor(
+            &mut report,
+            true,
+            || Err(io::Error::other("no verified evdev Escape key")),
+            || InputAccess::Setgid,
+        );
         let json = serde_json::to_value(&report.0[0]).unwrap();
         assert_eq!(json["ok"], false);
         assert!(

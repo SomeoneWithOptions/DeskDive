@@ -19,7 +19,7 @@ use futures::channel::mpsc::UnboundedSender;
 use serde_json::json;
 
 #[cfg(all(target_os = "linux", feature = "wayland"))]
-use deskdive::desktop;
+use deskdive::{desktop, privilege};
 #[cfg(all(target_os = "linux", feature = "wayland"))]
 #[path = "../src/desktop/wayland/physical.rs"]
 mod physical;

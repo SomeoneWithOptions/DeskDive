@@ -1723,6 +1723,15 @@ fn install_logging(
 }
 
 fn main() -> ExitCode {
+    // Must stay first: children and threads would inherit a setgid group.
+    #[cfg(target_os = "linux")]
+    if let Err(error) = deskdive::privilege::init() {
+        let _ = writeln!(
+            io::stderr(),
+            "DeskDive: Could not drop the setgid group: {error}"
+        );
+        return ExitStatusCode::Runtime.into();
+    }
     #[cfg(all(target_os = "linux", feature = "wayland"))]
     if let Some(code) = desktop::wayland::portal::raw::try_run_helper() {
         return code;

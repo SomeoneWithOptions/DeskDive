@@ -17,6 +17,8 @@ pub mod mcp;
 pub mod models;
 pub mod overlay;
 mod private_fs;
+#[cfg(target_os = "linux")]
+pub mod privilege;
 pub mod recording;
 pub mod runtime_scope;
 pub mod screenshots;

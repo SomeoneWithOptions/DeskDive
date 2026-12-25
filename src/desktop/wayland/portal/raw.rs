@@ -27,6 +27,10 @@ pub fn try_run_helper() -> Option<ExitCode> {
         let _ = HELPER_EXE.set(std::env::current_exe().ok()?);
         return None;
     }
+    // GStreamer loads plugins from user-writable directories.
+    if crate::privilege::discard().is_err() {
+        return Some(ExitCode::FAILURE);
+    }
     let target = args.next();
     let target = target.as_ref().and_then(|arg| arg.to_str());
     // Never interpolate arbitrary CLI strings into a GStreamer pipeline.
