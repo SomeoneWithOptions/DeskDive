@@ -326,10 +326,16 @@ fn report_x11_failure(report: &mut Report, name: impl Into<CheckText>, outcome: 
 }
 
 #[cfg(target_os = "linux")]
-fn extensions(report: &mut Report, display: &str) {
+/// Returns whether the server is XWayland, which an explicit `--session x11`
+/// does not reveal.
+fn extensions(report: &mut Report, display: &str) -> bool {
     use x11rb::protocol::xproto::ConnectionExt;
     let Ok((conn, _)) = x11rb::connect(Some(display)) else {
-        return;
+        return false;
+    };
+    let present = |name: &str| {
+        conn.query_extension(name.as_bytes())
+            .is_ok_and(|reply| reply.reply().is_ok_and(|r| r.present))
     };
     for name in [
         "RANDR",
@@ -342,9 +348,7 @@ fn extensions(report: &mut Report, display: &str) {
         "Composite",
         "XKEYBOARD",
     ] {
-        let available = conn
-            .query_extension(name.as_bytes())
-            .is_ok_and(|reply| reply.reply().is_ok_and(|r| r.present));
+        let available = present(name);
         report.check(
             format!("X11 {name}"),
             available,
@@ -354,6 +358,20 @@ fn extensions(report: &mut Report, display: &str) {
                 CheckText::translated("unavailable on this server", DoctorDetailUnavailable)
             },
             DISPLAY_FIX,
+        );
+    }
+    present("XWAYLAND")
+}
+
+/// XWayland's root holds no native Wayland windows, so its capture can succeed
+/// with nothing in it. On a real X11 server a black screen is a valid frame.
+fn x11_image(report: &mut Report, xwayland: bool, frame: &image::RgbaImage) {
+    if xwayland && deskdive::frame::is_blank(frame) {
+        report.check(
+            "X11 image",
+            false,
+            "the captured XWayland frame is entirely black",
+            "use --session wayland for capture. XWayland cannot see native Wayland windows",
         );
     }
 }
@@ -651,7 +669,7 @@ async fn display(
     _wayland_monitor: bool,
 ) -> Result<(), super::Error> {
     #[cfg(target_os = "linux")]
-    let (desktop, xwayland) = {
+    let (desktop, xwayland, xwayland_server) = {
         use deskdive::session::{self, Session};
         let xwayland = match session::resolve() {
             Outcome::Headless => {
@@ -732,11 +750,12 @@ async fn display(
             Err(e) => return Err(e.into()),
         };
         report.check("DISPLAY", true, display, "");
-        extensions(report, display);
-        (desktop, xwayland)
+        let xwayland_server = extensions(report, display);
+        (desktop, xwayland, xwayland || xwayland_server)
     };
     #[cfg(not(target_os = "linux"))]
-    let (desktop, xwayland) = (deskdive::desktop::platform_desktop()?, false);
+    let (desktop, xwayland, xwayland_server) =
+        (deskdive::desktop::platform_desktop()?, false, false);
     desktop.configure_exclusions(exclusions)?;
     let caps = desktop.capabilities();
     let monitoring = caps.physical_input_monitoring
@@ -762,6 +781,7 @@ async fn display(
     let observation = desktop.observe(request.clone()).await;
     input_checks(report, caps, monitoring, observation.is_ok(), xwayland);
     let obs = observation?;
+    x11_image(report, xwayland_server, &obs.frame);
     for m in &obs.monitors {
         let b = m.bounds;
         report.check(
@@ -1280,6 +1300,30 @@ mod tests {
             );
             assert_eq!(report.0[1].name.render(catalog), "Supervised actions");
             assert_eq!(report.0[1].detail.render(catalog) == "ready", ready);
+        }
+    }
+
+    #[test]
+    fn only_a_black_xwayland_frame_fails_the_x11_image_check() {
+        use super::{Report, x11_image};
+
+        let black = image::RgbaImage::from_pixel(8, 8, image::Rgba([0, 0, 0, 255]));
+        let mut drawn = black.clone();
+        drawn.put_pixel(7, 7, image::Rgba([0, 0, 1, 255]));
+        for (xwayland, frame, reported) in [
+            (true, &black, true),
+            (true, &drawn, false),
+            (false, &black, false),
+        ] {
+            let mut report = Report::default();
+            x11_image(&mut report, xwayland, frame);
+            assert_eq!(report.0.len(), usize::from(reported));
+            if reported {
+                let check = serde_json::to_value(&report.0[0]).unwrap();
+                assert_eq!(check["name"], "X11 image");
+                assert_eq!(check["ok"], false);
+                assert!(check["fix"].as_str().unwrap().contains("--session wayland"));
+            }
         }
     }
 

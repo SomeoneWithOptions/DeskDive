@@ -138,12 +138,11 @@ impl Segment {
 }
 
 impl X11Desktop {
-    /// Alpha is normally opaque even when XWayland has masked the root.
     pub fn blank_capture_diagnostic(
         frame: &RgbaImage,
         gnome_wayland: bool,
     ) -> Option<&'static str> {
-        (gnome_wayland && frame.pixels().all(|p| p[0] | p[1] | p[2] == 0)).then_some(
+        (gnome_wayland && crate::frame::is_blank(frame)).then_some(
             "GNOME XWayland returned a blank desktop. For capture only, use a Wayland-enabled build with --session wayland and approve monitor sharing in the GNOME portal (xdg-desktop-portal-gnome, gst-launch-1.0 and the PipeWire plugin). Stock GNOME lacks zwlr_layer_shell_v1 for a visible HUD. Follow guidance in the terminal or sign in to GNOME on Xorg with --session x11 for desktop control."
         )
     }

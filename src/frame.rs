@@ -5,6 +5,12 @@ use crate::desktop::{MonitorInfo, Observation, Rect, WindowInfo};
 pub const GRID_WIDTH: usize = 256;
 pub const GRID_HEIGHT: usize = 160;
 
+/// Whether every pixel is black. Alpha is ignored because captures are normally
+/// opaque even when nothing was drawn.
+pub fn is_blank(frame: &image::RgbaImage) -> bool {
+    frame.pixels().all(|p| p[0] | p[1] | p[2] == 0)
+}
+
 #[derive(Clone, PartialEq, Eq)]
 pub struct FrameSignature {
     /// Row-major luminance, one byte per cell.

@@ -115,6 +115,17 @@ fn mixed_scale_physical_input_round_trips_on_each_display() {
     }
 }
 
+#[test]
+fn blank_frames_ignore_alpha_and_end_at_the_first_drawn_pixel() {
+    use deskdive::frame::is_blank;
+    for alpha in [0, 255] {
+        let mut image = image::RgbaImage::from_pixel(64, 32, image::Rgba([0, 0, 0, alpha]));
+        assert!(is_blank(&image));
+        image.put_pixel(63, 31, image::Rgba([0, 1, 0, alpha]));
+        assert!(!is_blank(&image));
+    }
+}
+
 #[cfg(target_os = "linux")]
 #[test]
 fn gnome_xwayland_blank_diagnostic_ignores_alpha_and_normal_x11() {

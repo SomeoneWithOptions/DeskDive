@@ -1470,7 +1470,7 @@ pub fn probe_evdev_monitor() -> std::io::Result<usize> {
 impl WaylandDesktop {
     /// Only warn in diagnostics. A genuinely black screen is a valid frame.
     pub fn blank_capture_diagnostic(frame: &RgbaImage) -> Option<&'static str> {
-        frame.pixels().all(|p| p[0] | p[1] | p[2] == 0).then_some(
+        crate::frame::is_blank(frame).then_some(
             "Check the selected monitor and retry with visible content. For ScreenCast, approve monitor sharing in the desktop portal."
         )
     }
