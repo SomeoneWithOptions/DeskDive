@@ -803,7 +803,15 @@ printf '%s\n' '{"type":"thread.started","thread_id":"thread-1"}' '{"type":"turn.
             server["args"].as_array().unwrap(),
             &["mcp".into(), "--attach-only".into()]
         );
-        assert_eq!(server["env_vars"].as_array().unwrap().len(), 4);
+        // An X11 Owner's endpoint is scoped by these variables.
+        let names = server["env_vars"].as_array().unwrap();
+        for name in ["DISPLAY", "XDG_SESSION_TYPE", "DESKDIVE_SESSION"] {
+            assert_eq!(names.contains(&name.into()), cfg!(target_os = "linux"));
+        }
+        assert_eq!(
+            names.len(),
+            if cfg!(target_os = "linux") { 4 + 9 } else { 4 }
+        );
         assert_eq!(
             spec.env
                 .iter()

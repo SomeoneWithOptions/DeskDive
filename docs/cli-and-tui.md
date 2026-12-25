@@ -82,6 +82,8 @@ The report separates reachability, HTTP or realtime authentication, catalog avai
 
 > **GitHub Copilot CLI**: `deskdive connect github-copilot` (alias `copilot`) writes `mcpServers.deskdive` as `{"type":"local","command":"<absolute path>","args":["mcp"],"tools":["*"]}` to the user-level `~/.copilot/mcp-config.json`. If `COPILOT_HOME` is set it must be an absolute directory (blank is treated as unset, relative paths are rejected) and the file moves to `$COPILOT_HOME/mcp-config.json`. `--host-config <PATH>` overrides both. `deskdive disconnect github-copilot` removes only that exact entry; a customized `tools`, `env`, or `args` is left untouched. VS Code workspace config (`.vscode/mcp.json`) is not covered.
 
+> **Codex on Linux**: Codex does not pass display variables to MCP servers by default, so `deskdive connect codex` also writes `env_vars` with the names DeskDive needs (`WAYLAND_DISPLAY`, `DISPLAY`, `XDG_RUNTIME_DIR` and similar, never their values). Without them DeskDive starts with no display, and `session_status` reports `observe` and `act` as `false`. To fix an entry written by an earlier version, run `deskdive connect codex` again: it adds the list and reports `updated`. Entries you customized are left untouched.
+
 ### `--hud auto` and `--hud-monitor`
 
 - `--hud auto` tries to create an overlay. If the overlay is unavailable, the Owner can continue with `hud_visible: false` and `confirmation_available: false`. A missing display has [separate limits](./configuration.md#runtime-matrix).

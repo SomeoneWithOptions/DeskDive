@@ -43,6 +43,7 @@ fn json_edits_replace_atomically_and_preserve_bom_mode_and_other_settings() {
                 let outcome = match expected {
                     Added | AlreadyConnected => connect(host, &exe, Some(&path)),
                     Removed | AlreadyDisconnected => disconnect(host, Some(&path)),
+                    Updated => unreachable!(),
                 };
                 assert_eq!(outcome.unwrap(), expected);
                 let raw = fs::read_to_string(&path).unwrap();
@@ -121,9 +122,120 @@ fn codex_round_trip_preserves_custom_server_and_base_url() {
         config["mcp_servers"]["deskdive"]["command"].as_str(),
         exe.to_str()
     );
+    // Codex drops these on Linux unless the entry names them. No values.
+    let env_vars = config["mcp_servers"]["deskdive"].get("env_vars");
+    if cfg!(target_os = "linux") {
+        assert_eq!(
+            json!(env_vars),
+            json!([
+                "WAYLAND_DISPLAY",
+                "DISPLAY",
+                "XAUTHORITY",
+                "XDG_RUNTIME_DIR",
+                "XDG_SESSION_TYPE",
+                "XDG_CURRENT_DESKTOP",
+                "HYPRLAND_INSTANCE_SIGNATURE",
+                "DBUS_SESSION_BUS_ADDRESS",
+                "DESKDIVE_SESSION"
+            ])
+        );
+    } else {
+        assert_eq!(env_vars, None);
+    }
     assert!(saved.starts_with(raw));
+    assert_eq!(
+        connect(HostKind::Codex, &exe, Some(&path)).unwrap(),
+        AlreadyConnected
+    );
+    assert_eq!(fs::read_to_string(&path).unwrap(), saved);
     assert_eq!(disconnect(HostKind::Codex, Some(&path)).unwrap(), Removed);
     assert_eq!(fs::read_to_string(&path).unwrap(), raw);
+}
+
+#[test]
+fn codex_entry_without_env_vars_is_updated_only_on_linux() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("config.toml");
+    let exe = env::current_exe().unwrap();
+    let change = |add: bool| {
+        if add {
+            connect(HostKind::Codex, &exe, Some(&path)).unwrap()
+        } else {
+            disconnect(HostKind::Codex, Some(&path)).unwrap()
+        }
+    };
+    connect(HostKind::Codex, &exe, Some(&path)).unwrap();
+    let fresh: toml::Value = toml::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+
+    let rest = "[mcp_servers.other]\ncommand = 'keep' # mine\n";
+    let command = json!(exe);
+    for old in [
+        format!("[mcp_servers.deskdive]\ncommand = {command}\nargs = ['mcp']\n"),
+        format!("[mcp_servers]\ndeskdive = {{ command = {command}, args = ['mcp'] }}\n"),
+    ] {
+        let raw = format!("{old}\n{rest}");
+        fs::write(&path, &raw).unwrap();
+        if cfg!(target_os = "linux") {
+            assert_eq!(change(true), Updated);
+            let saved = fs::read_to_string(&path).unwrap();
+            let config: toml::Value = toml::from_str(&saved).unwrap();
+            assert_eq!(
+                config["mcp_servers"]["deskdive"],
+                fresh["mcp_servers"]["deskdive"]
+            );
+            assert!(saved.ends_with(rest), "{saved}");
+        }
+        let saved = fs::read_to_string(&path).unwrap();
+        assert_eq!(change(true), AlreadyConnected);
+        assert_eq!(fs::read_to_string(&path).unwrap(), saved);
+
+        // Both the old and the updated entry can be removed.
+        for managed in [&raw, &saved] {
+            fs::write(&path, managed).unwrap();
+            assert_eq!(change(false), Removed);
+            let left = fs::read_to_string(&path).unwrap();
+            assert!(!left.contains("deskdive") && left.ends_with(rest), "{left}");
+        }
+    }
+}
+
+#[test]
+fn customized_codex_env_vars_are_never_changed_or_removed() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("config.toml");
+    let exe = env::current_exe().unwrap();
+    connect(HostKind::Codex, &exe, Some(&path)).unwrap();
+    let fresh = fs::read_to_string(&path).unwrap();
+    let old = format!(
+        "[mcp_servers.deskdive]\ncommand = {}\nargs = ['mcp']\n",
+        json!(exe)
+    );
+    let mut custom = vec![
+        format!("{old}env_vars = []\n"),
+        format!("{old}env_vars = ['DISPLAY']\n"),
+        format!("{old}env_vars = 'DISPLAY'\n"),
+        format!("{old}enabled = false\n"),
+        format!("{old}env = {{ DISPLAY = ':1' }}\n"),
+        format!("{fresh}enabled = false\n"),
+    ];
+    if cfg!(target_os = "linux") {
+        custom.push(fresh.replace("\"DISPLAY\"", "\"DISPLAY\", \"EXTRA\""));
+        custom.push(fresh.replace("\"DISPLAY\"", "{ name = \"DISPLAY\" }"));
+    }
+    for raw in custom {
+        fs::write(&path, &raw).unwrap();
+        assert_eq!(
+            connect(HostKind::Codex, &exe, Some(&path)).unwrap(),
+            AlreadyConnected,
+            "{raw}"
+        );
+        assert_eq!(
+            disconnect(HostKind::Codex, Some(&path)).unwrap(),
+            AlreadyDisconnected,
+            "{raw}"
+        );
+        assert_eq!(fs::read_to_string(&path).unwrap(), raw);
+    }
 }
 
 #[test]
@@ -392,6 +504,10 @@ fn codex_persistent_entries_never_own_invocation_options() {
         json!(exe)
     );
     assert!(codex_registration(&raw).unwrap());
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("config.toml");
+    connect(HostKind::Codex, &exe, Some(&path)).unwrap();
+    assert!(codex_registration(&fs::read_to_string(&path).unwrap()).unwrap());
     assert!(!codex_registration("[mcp_servers.other]").unwrap());
     for custom in [
         format!("{raw}env_vars=['DESKDIVE_SHELL_RUN_ID']\n"),

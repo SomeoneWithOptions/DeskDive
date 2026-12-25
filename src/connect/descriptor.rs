@@ -1,6 +1,7 @@
 //! Persistent host registrations and separate per-invocation shell profiles.
 use super::{
-    HostKind, edit_copilot_json, edit_json, edit_opencode_json, edit_standard_json, edit_toml,
+    ConnectOutcome, HostKind, edit_copilot_json, edit_json, edit_opencode_json, edit_standard_json,
+    edit_toml,
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -107,14 +108,19 @@ pub(super) fn edit(
     host: HostKind,
     original: Option<&str>,
     binary: Option<&str>,
-) -> io::Result<Option<String>> {
+) -> io::Result<Option<(ConnectOutcome, String)>> {
     let edit = match host_descriptor(host).format {
         HostFormat::CodexToml => return edit_toml(original.unwrap_or_default(), binary),
         HostFormat::StandardJson => edit_standard_json,
         HostFormat::CopilotJson => edit_copilot_json,
         HostFormat::OpenCodeJson => edit_opencode_json,
     };
-    edit_json(original.unwrap_or("{}"), binary, edit)
+    let outcome = if binary.is_some() {
+        ConnectOutcome::Added
+    } else {
+        ConnectOutcome::Removed
+    };
+    Ok(edit_json(original.unwrap_or("{}"), binary, edit)?.map(|next| (outcome, next)))
 }
 
 #[test]

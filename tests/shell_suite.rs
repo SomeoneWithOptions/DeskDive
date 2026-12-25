@@ -701,6 +701,25 @@ async fn c6_76_codex_overrides_never_mutate_config_or_retry() {
         fs::read_to_string("prompts").unwrap(),
         "missing\ndeprecated\n"
     );
+    let mut env_vars = vec![
+        "DESKDIVE_IPC_ENDPOINT",
+        "DESKDIVE_IPC_INSTANCE",
+        "DESKDIVE_SHELL_RUN_ID",
+        "DESKDIVE_SHELL_SESSION_ID",
+    ];
+    if cfg!(target_os = "linux") {
+        env_vars.extend([
+            "WAYLAND_DISPLAY",
+            "DISPLAY",
+            "XAUTHORITY",
+            "XDG_RUNTIME_DIR",
+            "XDG_SESSION_TYPE",
+            "XDG_CURRENT_DESKTOP",
+            "HYPRLAND_INSTANCE_SIGNATURE",
+            "DBUS_SESSION_BUS_ADDRESS",
+            "DESKDIVE_SESSION",
+        ]);
+    }
     let overrides = fs::read_to_string("overrides").unwrap();
     assert_eq!(overrides.lines().count(), 2);
     for line in overrides.lines() {
@@ -710,7 +729,7 @@ async fn c6_76_codex_overrides_never_mutate_config_or_retry() {
             server,
             json!({
                 "command":exe, "args":["mcp","--attach-only"],"required":true,
-                "env_vars":["DESKDIVE_IPC_ENDPOINT","DESKDIVE_IPC_INSTANCE","DESKDIVE_SHELL_RUN_ID","DESKDIVE_SHELL_SESSION_ID"],
+                "env_vars":env_vars,
                 "startup_readiness":"connection"
             })
         );

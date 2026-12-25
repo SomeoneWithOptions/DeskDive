@@ -4,7 +4,7 @@ use super::{McpBinding, ShellError, ShellFailure::*, ShellRun, SpawnSpec};
 use crate::{
     config::ShellProfile,
     connect::{
-        HostKind,
+        CODEX_ENV_VARS, HostKind,
         descriptor::{
             SHELL_DESCRIPTORS, ShellDescriptor, ShellKind, codex_registration, host_descriptor,
         },
@@ -70,9 +70,16 @@ impl McpBinding {
                 .collect::<Array>()
                 .into(),
         );
+        // The callback derives its endpoint from the display variables. Without
+        // them it refuses the endpoint of a display-scoped Owner.
         table.insert(
             "env_vars",
-            BINDING_KEYS.into_iter().collect::<Array>().into(),
+            BINDING_KEYS
+                .iter()
+                .chain(CODEX_ENV_VARS)
+                .copied()
+                .collect::<Array>()
+                .into(),
         );
         table.insert("required", true.into());
         table.insert("startup_readiness", "connection".into());
@@ -122,6 +129,8 @@ fn environment(descriptor: &ShellDescriptor) -> Vec<(OsString, OsString)> {
         "DISPLAY",
         "WAYLAND_DISPLAY",
         "XAUTHORITY",
+        "XDG_SESSION_TYPE",
+        "DESKDIVE_SESSION",
     ];
     #[cfg(windows)]
     const SYSTEM: &[&str] = &[
